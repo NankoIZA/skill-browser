@@ -1,0 +1,1017 @@
+{
+ "_说明": "分类与中文说明。顺序即界面显示顺序。新装的技能不在这里时，界面会把它放进“新技能·待整理”，显示英文原说明。 group_en / cat_en 是英文界面用的名字。",
+ "groups": [
+  {
+   "group": "做视频",
+   "categories": [
+    {
+     "cat": "成片流程（从需求到出片）",
+     "items": [
+      [
+       "hyperframes",
+       "HyperFrames 做视频的总入口，任何视频/动画需求先读它"
+      ],
+      [
+       "general-video",
+       "通用视频：多场景长片、宣传片、混剪、静态循环、标题卡"
+      ],
+      [
+       "faceless-explainer",
+       "无真人解说视频：把文章/笔记变成逐场景图形化讲解"
+      ],
+      [
+       "video-talkcraft",
+       "中文口播视频全流程：配音→字级时间戳→分镜→电影感成片"
+      ],
+      [
+       "video-shotcraft",
+       "产品宣传片：网页实拍、镜头卡、节拍同步、音效设计（Remotion）"
+      ],
+      [
+       "product-launch-video",
+       "产品发布/推广视频：给网址或文案生成宣传片"
+      ],
+      [
+       "music-to-video",
+       "音乐驱动视频：歌词视频、卡点幻灯、节奏宣传片"
+      ],
+      [
+       "talking-head-recut",
+       "给已有口播/访谈视频叠加标题、下三分之一、数据卡等图形"
+      ],
+      [
+       "vibe-knowledge",
+       "抖音知识动画：无配音、大字、单行字幕的科普动画"
+      ],
+      [
+       "anidoodle",
+       "代码绘制插画/动画/讲解片，32 种画风，可配乐配音字幕"
+      ],
+      [
+       "papercraft",
+       "立体书剪纸风格的动画、视频、网页（横竖屏都行）"
+      ],
+      [
+       "motion-graphics",
+       "短动态图形：大字动效、数字滚动、图表、Logo 演绎、地图动画"
+      ],
+      [
+       "slideshow",
+       "HyperFrames 幻灯片/路演演示，可翻页交互，非 MP4"
+      ],
+      [
+       "changelog-video",
+       "把更新日志 md 做成方形品牌更新视频（45–60 秒）"
+      ],
+      [
+       "pr-to-video",
+       "把 GitHub PR 做成代码改动讲解视频"
+      ],
+      [
+       "reverse-any-video",
+       "逆向复刻任意视频，重建成可编辑的 HyperFrames 工程"
+      ],
+      [
+       "remotion-create",
+       "新建一个 Remotion 视频工程"
+      ]
+     ],
+     "cat_en": "End-to-end video workflows"
+    },
+    {
+     "cat": "片头标题模板（HyperFrames 现成块）",
+     "items": [
+      [
+       "canopy-part-title",
+       "树叶扫过画面后分开，露出标题（12 秒）"
+      ],
+      [
+       "glass-shard-title",
+       "玻璃碎片穿过雾气飞入，拼成标题（12 秒）"
+      ],
+      [
+       "wireframe-portal-title",
+       "线框传送门炸开，标题穿出后字母变换成第二句（8 秒）"
+      ],
+      [
+       "code-slice-hero",
+       "标题面板逐格翻转，露出背面的新标题（8 秒）"
+      ],
+      [
+       "frost-sequence-camera-orbit",
+       "镜头环绕冰晶 Logo 碎裂重组成两段文字（22.5 秒）"
+      ],
+      [
+       "orbit-card",
+       "一张功能卡片环绕点阵球体运动（10 秒）"
+      ],
+      [
+       "cuboid-carousel",
+       "一串斜角方块随波浪起伏，做内容轮播（6.7 秒）"
+      ]
+     ],
+     "cat_en": "Title templates (HyperFrames blocks)"
+    },
+    {
+     "cat": "转场与镜头运动",
+     "items": [
+      [
+       "cut-the-curve",
+       "转场技法目录：穿越缩放、反向缩放、瀑布切、虚焦切、级联入场"
+      ],
+      [
+       "motion-doctrine",
+       "多场景连成一个镜头的运动法则：怎么出场决定怎么入场"
+      ],
+      [
+       "seam-craft",
+       "场景接缝不出错：修切点白闪、交叉淡化合成问题"
+      ],
+      [
+       "hyperframes-keyframes",
+       "推拉摇移、Ken Burns、甩镜匹配、3D 纵深等关键帧镜头"
+      ],
+      [
+       "oversized-cursor",
+       "超大鼠标指针演示手法，让界面场景动起来"
+      ]
+     ],
+     "cat_en": "Transitions & camera moves"
+    },
+    {
+     "cat": "文字动效与字幕",
+     "items": [
+      [
+       "kinetic-typography",
+       "文字动效：逐字/逐词拆分出场、路径文字、可变字重、歌词视频"
+      ],
+      [
+       "embedded-captions",
+       "给口播视频加字幕：普通、人物身后嵌入、特效炸字，35 种风格"
+      ],
+      [
+       "captions-overlay",
+       "字幕规范：字幕叠在画面上，哪些句子丢弃/走字幕条/做成高潮大字"
+      ],
+      [
+       "remotion-captions",
+       "Remotion 语音转字幕、字幕显示与动画"
+      ]
+     ],
+     "cat_en": "Kinetic type & captions"
+    },
+    {
+     "cat": "动画手感与原理",
+     "items": [
+      [
+       "hyperframes-animation",
+       "HyperFrames 全部动画知识：运动规则、场景蓝图、转场、GSAP/Lottie/Three.js"
+      ],
+      [
+       "animate",
+       "从零做一个动画：要不要动、动什么、曲线和时长、怎么退场"
+      ],
+      [
+       "motion-design",
+       "动效设计原则：节奏、缓动、编排、迪士尼动画原理"
+      ],
+      [
+       "animation-principles",
+       "调一个具体动效的手感：缓动、铺垫、跟随动作"
+      ],
+      [
+       "animation-vocabulary",
+       "动效术语反查：描述效果就告诉你它叫什么"
+      ],
+      [
+       "emil-design-eng",
+       "Emil Kowalski 的界面打磨与动画取舍哲学"
+      ],
+      [
+       "apple-design",
+       "苹果式流畅物理动效：弹簧、拖拽、惯性、毛玻璃层次"
+      ],
+      [
+       "interfaces-that-feel",
+       "让功能正确但冷冰冰的界面有情感：文案、动效、交互层"
+      ],
+      [
+       "review-animations",
+       "按高标准审查动画代码，默认挑毛病"
+      ],
+      [
+       "improve-animations",
+       "通盘审计项目里的动画，出改进计划（只读）"
+      ],
+      [
+       "find-animation-opportunities",
+       "找出该加动画却没加的地方，给出具体参数（只读）"
+      ],
+      [
+       "remove-animations",
+       "删掉多余的动画并清理残留"
+      ],
+      [
+       "animation-performance",
+       "动画掉帧排查：只动合成属性、避开主线程"
+      ],
+      [
+       "motion-system",
+       "统一动效规范：时长档位、缓动曲线、减弱动效"
+      ],
+      [
+       "animate-expo",
+       "React Native / Expo 手机端动画与手势"
+      ]
+     ],
+     "cat_en": "Animation feel & principles"
+    },
+    {
+     "cat": "音效、配音与素材",
+     "items": [
+      [
+       "add-sfx-2",
+       "给视频/动画配音效：嗖声、撞击、提示音、故障、快门、掌声"
+      ],
+      [
+       "add-sfx",
+       "向 @remotion/sfx 添加新音效"
+      ],
+      [
+       "hyperframes-audio",
+       "混音：淡入淡出、音量自动化、人声压低背景乐、EQ/混响"
+      ],
+      [
+       "media-use",
+       "素材总管：背景乐、音效、图片、图标、配音、调色 LUT 一键解析到本地"
+      ],
+      [
+       "remotion-multimedia",
+       "Remotion 用 Mediabunny 处理音视频文件"
+      ]
+     ],
+     "cat_en": "Sound, voice & media"
+    },
+    {
+     "cat": "Remotion 工具",
+     "items": [
+      [
+       "remotion-best-practices",
+       "Remotion 所有技能的总路由"
+      ],
+      [
+       "remotion-markup",
+       "Remotion 内容、动画与特效最佳实践"
+      ],
+      [
+       "remotion-render",
+       "导出 Remotion 视频"
+      ],
+      [
+       "remotion-studio",
+       "预览 Remotion 视频"
+      ],
+      [
+       "remotion-maps",
+       "Remotion 地图动画"
+      ],
+      [
+       "remotion-interactivity",
+       "Remotion 交互结构"
+      ],
+      [
+       "remotion-docs",
+       "查 Remotion 官方文档"
+      ],
+      [
+       "remotion-saas",
+       "用 Remotion 做应用"
+      ],
+      [
+       "remotion-upgrade",
+       "升级 Remotion 及相关包"
+      ],
+      [
+       "remotion-license",
+       "Remotion 授权与购买信息"
+      ],
+      [
+       "remotion-to-hyperframes",
+       "把 Remotion 工程移植成 HyperFrames"
+      ]
+     ],
+     "cat_en": "Remotion tools"
+    },
+    {
+     "cat": "HyperFrames 工具",
+     "items": [
+      [
+       "hyperframes-core",
+       "HyperFrames 合成规范：时间属性、轨道、子合成、变量"
+      ],
+      [
+       "hyperframes-creative",
+       "创意方向：配色、字体、旁白、节拍规划、风格决策"
+      ],
+      [
+       "hyperframes-registry",
+       "搜索安装现成特效块：扫描线、故障、色散、胶片颗粒、转场"
+      ],
+      [
+       "hyperframes-cli",
+       "HyperFrames 命令行：预览、检查、渲染、发布"
+      ],
+      [
+       "hyperframes-studio",
+       "在 Studio 里和人协作：分镜、制作顺序"
+      ],
+      [
+       "figma",
+       "把 Figma 设计导入成 HyperFrames 动画"
+      ]
+     ],
+     "cat_en": "HyperFrames tools"
+    }
+   ],
+   "group_en": "Video"
+  },
+  {
+   "group": "设计",
+   "categories": [
+    {
+     "cat": "视觉设计",
+     "items": [
+      [
+       "color-system",
+       "建配色系统：色阶、语义色、对比度"
+      ],
+      [
+       "dark-mode-design",
+       "把浅色配色改成深色模式"
+      ],
+      [
+       "typography-scale",
+       "字号阶梯：大小、字重、行高"
+      ],
+      [
+       "readable-measure",
+       "正文行宽，读起来舒服"
+      ],
+      [
+       "spacing-system",
+       "间距阶梯与使用规则"
+      ],
+      [
+       "layout-grid",
+       "栅格：列、槽、边距、断点"
+      ],
+      [
+       "visual-hierarchy",
+       "用大小、字重、颜色、位置建立视觉层级"
+      ],
+      [
+       "von-restorff-effect",
+       "与众不同的那个最被记住：突出单个元素"
+      ],
+      [
+       "aesthetic-usability",
+       "好看的界面让人觉得更好用"
+      ],
+      [
+       "data-visualization",
+       "选图表类型、设计数据编码"
+      ],
+      [
+       "illustration-style",
+       "插画风格规范"
+      ],
+      [
+       "icon-system",
+       "图标体系：网格、尺寸、线宽、命名"
+      ],
+      [
+       "design-token",
+       "设计令牌：颜色、间距、字体的命名与组织"
+      ],
+      [
+       "theming-system",
+       "多主题架构：品牌变体、深色、高对比"
+      ],
+      [
+       "hallmark",
+       "做有设计感、不像 AI 生成的网页"
+      ],
+      [
+       "unslop",
+       "把 AI 味的界面改造成有个性的设计"
+      ],
+      [
+       "responsive-design",
+       "跨屏幕尺寸自适应"
+      ],
+      [
+       "mobile-native",
+       "让网页在手机上像原生应用"
+      ],
+      [
+       "platform-conventions",
+       "iOS 与安卓设计规范"
+      ]
+     ],
+     "cat_en": "Visual design"
+    },
+    {
+     "cat": "交互设计",
+     "items": [
+      [
+       "micro-interaction-spec",
+       "单个微交互完整规格：触发、规则、反馈"
+      ],
+      [
+       "state-machine",
+       "用状态机描述组件行为"
+      ],
+      [
+       "loading-states",
+       "等待体验：转圈、骨架屏、渐进显示"
+      ],
+      [
+       "feedback-patterns",
+       "操作成功的确认与通知"
+      ],
+      [
+       "error-handling-ux",
+       "错误预防、提示与恢复"
+      ],
+      [
+       "form-design",
+       "表单设计：顺序、分组、校验"
+      ],
+      [
+       "navigation-patterns",
+       "导航模式：标签、抽屉、层级"
+      ],
+      [
+       "search-ux",
+       "搜索体验：输入、无结果、筛选"
+      ],
+      [
+       "gesture-patterns",
+       "手势交互：滑动、拖拽、长按"
+      ],
+      [
+       "onboarding-design",
+       "新用户首次使用体验"
+      ],
+      [
+       "conversational-ux",
+       "语音与对话式界面"
+      ],
+      [
+       "localization-design",
+       "多语言、从右到左、地区格式"
+      ],
+      [
+       "prototype",
+       "同一界面做多个版本，切换比较选最好的"
+      ],
+      [
+       "break-ui",
+       "用极端数据压测界面，找出所有会崩的地方"
+      ],
+      [
+       "pick-ui-library",
+       "前端任务该用哪个库（需手动调用）"
+      ],
+      [
+       "ask-sonner",
+       "Sonner 提示条库用法与排错"
+      ]
+     ],
+     "cat_en": "Interaction design"
+    },
+    {
+     "cat": "设计心理学定律",
+     "items": [
+      [
+       "fitts-law",
+       "费茨定律：目标越大越近越好点"
+      ],
+      [
+       "hicks-law",
+       "希克定律：选项越多决策越慢"
+      ],
+      [
+       "millers-law",
+       "米勒定律：信息分组，每组约 4 项"
+      ],
+      [
+       "jakobs-law",
+       "雅各布定律：用户希望你和别家一样好用"
+      ],
+      [
+       "teslers-law",
+       "特斯勒定律：复杂度总得有人承担"
+      ],
+      [
+       "doherty-threshold",
+       "多尔蒂阈值：响应要在 400 毫秒内"
+      ],
+      [
+       "peak-end-rule",
+       "峰终定律：记住最高点和结尾"
+      ],
+      [
+       "serial-position-effect",
+       "序列位置效应：首尾最好记"
+      ],
+      [
+       "zeigarnik-effect",
+       "蔡格尼克效应：未完成的事让人惦记"
+      ],
+      [
+       "law-of-proximity",
+       "接近律：离得近就是一组"
+      ],
+      [
+       "law-of-similarity",
+       "相似律：长得像就是一类"
+      ],
+      [
+       "law-of-common-region",
+       "共同区域律：同一容器就是一组"
+      ],
+      [
+       "law-of-closure",
+       "闭合律：眼睛会自动补全形状"
+      ],
+      [
+       "law-of-continuity",
+       "连续律：视线沿对齐和路径走"
+      ],
+      [
+       "law-of-figure-ground",
+       "图底律：分清前景与背景"
+      ]
+     ],
+     "cat_en": "UX laws"
+    },
+    {
+     "cat": "设计评审与审计",
+     "items": [
+      [
+       "critique-visual-hierarchy",
+       "评审画面层级：视线先落在哪"
+      ],
+      [
+       "critique-composition",
+       "评审构图：平衡、留白、节奏"
+      ],
+      [
+       "critique-color",
+       "评审配色：对比度、协调、语义"
+      ],
+      [
+       "critique-typography",
+       "评审字体排版"
+      ],
+      [
+       "critique-information-density",
+       "评审信息密度：是否太满"
+      ],
+      [
+       "critique-affordance",
+       "评审可操作性：哪些看起来能点"
+      ],
+      [
+       "critique-brand-consistency",
+       "对照品牌文件检查一致性"
+      ],
+      [
+       "heuristic-evaluation",
+       "尼尔森启发式专家评审"
+      ],
+      [
+       "accessibility-audit",
+       "无障碍 WCAG 审计"
+      ],
+      [
+       "design-qa-checklist",
+       "开发还原度验收清单"
+      ],
+      [
+       "design-debt-audit",
+       "盘点设计债与不一致"
+      ],
+      [
+       "design-token-audit",
+       "检查设计令牌是否被绕过"
+      ],
+      [
+       "design-critique",
+       "组织团队设计评审会"
+      ],
+      [
+       "design-review-process",
+       "建立评审关卡与审批流程"
+      ]
+     ],
+     "cat_en": "Design critique & audits"
+    },
+    {
+     "cat": "用户研究",
+     "items": [
+      [
+       "user-persona",
+       "用户画像"
+      ],
+      [
+       "empathy-map",
+       "同理心地图：说、想、做、感受"
+      ],
+      [
+       "journey-map",
+       "用户旅程图"
+      ],
+      [
+       "experience-map",
+       "跨渠道体验全景图"
+      ],
+      [
+       "service-blueprint",
+       "服务蓝图：前台、后台、支撑系统"
+      ],
+      [
+       "user-flow-diagram",
+       "页面级流程图"
+      ],
+      [
+       "jobs-to-be-done",
+       "用户待办任务（JTBD）分析"
+      ],
+      [
+       "interview-script",
+       "用户访谈提纲"
+      ],
+      [
+       "summarize-interview",
+       "总结一次访谈记录"
+      ],
+      [
+       "affinity-diagram",
+       "亲和图：把大量定性资料归纳成主题"
+      ],
+      [
+       "survey-design",
+       "问卷设计"
+      ],
+      [
+       "usability-test-plan",
+       "可用性测试方案"
+      ],
+      [
+       "test-scenario",
+       "可用性测试任务场景"
+      ],
+      [
+       "click-test-plan",
+       "首次点击测试"
+      ],
+      [
+       "card-sort-analysis",
+       "卡片分类结果分析"
+      ],
+      [
+       "diary-study-plan",
+       "日记研究方案"
+      ],
+      [
+       "accessibility-test-plan",
+       "与辅助技术用户的无障碍测试计划"
+      ],
+      [
+       "a-b-test-design",
+       "A/B 实验设计：假设、变体、指标、样本量"
+      ],
+      [
+       "behavioural-analytics",
+       "读漏斗和留存数据，判断是不是设计问题"
+      ],
+      [
+       "qual-quant-triangulation",
+       "定性与定量结论冲突时怎么判断"
+      ],
+      [
+       "research-repository",
+       "建研究资料库，避免重复研究"
+      ]
+     ],
+     "cat_en": "User research"
+    },
+    {
+     "cat": "设计策略与协作",
+     "items": [
+      [
+       "design-brief",
+       "项目设计简报：问题、约束、受众、成功标准"
+      ],
+      [
+       "north-star-vision",
+       "长期产品愿景"
+      ],
+      [
+       "design-principles",
+       "可执行的设计原则"
+      ],
+      [
+       "opportunity-framework",
+       "设计机会按影响和成本排序"
+      ],
+      [
+       "concept-selection",
+       "按事先定好的标准在多个方案中选一个"
+      ],
+      [
+       "parallel-concepts",
+       "同时做几个真正不同的方案"
+      ],
+      [
+       "prototype-strategy",
+       "选原型保真度和方法"
+      ],
+      [
+       "information-architecture",
+       "信息架构：结构、层级、命名"
+      ],
+      [
+       "content-strategy",
+       "内容策略：需要什么内容、谁负责"
+      ],
+      [
+       "ux-writing",
+       "界面文案：按钮、报错、空状态"
+      ],
+      [
+       "wireframe-spec",
+       "线框图规格"
+      ],
+      [
+       "component-spec",
+       "单个组件规格：属性、状态、变体"
+      ],
+      [
+       "pattern-library",
+       "设计模式条目"
+      ],
+      [
+       "documentation-template",
+       "设计文档模板"
+      ],
+      [
+       "naming-convention",
+       "组件、令牌、图层命名规则"
+      ],
+      [
+       "handoff-spec",
+       "交付开发的设计规格"
+      ],
+      [
+       "design-system-governance",
+       "设计系统治理：贡献、版本、弃用"
+      ],
+      [
+       "design-system-adoption",
+       "推动团队使用设计系统"
+      ],
+      [
+       "version-control-strategy",
+       "设计文件版本管理"
+      ],
+      [
+       "design-rationale",
+       "写设计决策理由"
+      ],
+      [
+       "design-negotiation",
+       "为设计质量和排期据理力争"
+      ],
+      [
+       "business-design",
+       "用商业语言论证设计价值"
+      ],
+      [
+       "design-impact-reporting",
+       "向上汇报设计成果"
+      ],
+      [
+       "metrics-definition",
+       "定义体验指标与 KPI"
+      ],
+      [
+       "competitive-analysis",
+       "竞品体验分析"
+      ],
+      [
+       "stakeholder-alignment",
+       "干系人对齐：职责、决策权"
+      ],
+      [
+       "presentation-deck",
+       "设计汇报演示结构"
+      ],
+      [
+       "case-study",
+       "作品集案例"
+      ],
+      [
+       "design-sprint-plan",
+       "设计冲刺规划"
+      ],
+      [
+       "team-workflow",
+       "团队工作节奏"
+      ]
+     ],
+     "cat_en": "Design strategy & collaboration"
+    }
+   ],
+   "group_en": "Design"
+  },
+  {
+   "group": "其他",
+   "categories": [
+    {
+     "cat": "写作、思考与规划",
+     "items": [
+      [
+       "grilling",
+       "连环追问，压力测试你的计划或想法"
+      ],
+      [
+       "grill-me",
+       "连环追问，打磨方案"
+      ],
+      [
+       "grill-with-docs",
+       "连环追问并顺手写决策文档和术语表"
+      ],
+      [
+       "loop-me",
+       "追问你想搭建的工作流细节"
+      ],
+      [
+       "teach",
+       "教你一个新技能或概念"
+      ],
+      [
+       "research",
+       "查一手资料并写成 Markdown 报告"
+      ],
+      [
+       "writing-fragments",
+       "写作探索：先挖原始素材片段"
+      ],
+      [
+       "writing-beats",
+       "写作：把素材串成节拍"
+      ],
+      [
+       "writing-shape",
+       "写作：逐段成文"
+      ],
+      [
+       "writing-for-agents",
+       "给 AI 写说明文档（技能、AGENTS.md）"
+      ],
+      [
+       "to-questionnaire",
+       "把拿不准的决定变成问卷给别人填"
+      ],
+      [
+       "wait-what",
+       "上一条没说明白，换个说法重讲"
+      ],
+      [
+       "wayfinder",
+       "超大任务拆成决策票逐个解决"
+      ],
+      [
+       "to-spec",
+       "把对话整理成需求规格"
+      ],
+      [
+       "to-tickets",
+       "把计划拆成带依赖关系的任务票"
+      ]
+     ],
+     "cat_en": "Writing, thinking & planning"
+    },
+    {
+     "cat": "编程开发",
+     "items": [
+      [
+       "diagnosing-bugs",
+       "疑难 bug 与性能问题排查"
+      ],
+      [
+       "tdd",
+       "测试驱动开发"
+      ],
+      [
+       "implement",
+       "按规格或任务票实现"
+      ],
+      [
+       "implement-spec",
+       "实现 to-spec / to-tickets 的结果"
+      ],
+      [
+       "codebase-design",
+       "深模块设计词汇与接口设计"
+      ],
+      [
+       "improve-codebase-architecture",
+       "找架构改进点并出可视化报告"
+      ],
+      [
+       "domain-modeling",
+       "领域建模、术语表、架构决策记录"
+      ],
+      [
+       "triage",
+       "问题与 PR 分诊"
+      ],
+      [
+       "pr",
+       "写 PR 说明"
+      ],
+      [
+       "retro",
+       "编程会话复盘"
+      ],
+      [
+       "wizard",
+       "生成交互式脚本，带人完成只能人工做的步骤"
+      ],
+      [
+       "git-guardrails-claude-code",
+       "拦截危险 git 命令的钩子"
+      ],
+      [
+       "setup-pre-commit",
+       "配置提交前检查（Husky）"
+      ],
+      [
+       "setup-ts-deep-modules",
+       "TypeScript 深模块依赖约束"
+      ],
+      [
+       "setup-matt-pocock-skills",
+       "初始化工程类技能所需配置"
+      ],
+      [
+       "migrate-to-shoehorn",
+       "测试里的 as 断言迁移到 shoehorn"
+      ],
+      [
+       "scaffold-exercises",
+       "生成练习题目录结构"
+      ],
+      [
+       "write-swift",
+       "现代 Swift 写法"
+      ]
+     ],
+     "cat_en": "Software development"
+    },
+    {
+     "cat": "AI 协作",
+     "items": [
+      [
+       "find-skills",
+       "帮你找并安装合适的技能"
+      ],
+      [
+       "ask-matt",
+       "问该用哪个技能或流程"
+      ],
+      [
+       "chief-of-staff",
+       "协调多个子代理完成长任务"
+      ],
+      [
+       "handoff",
+       "把对话压缩成交接文档"
+      ],
+      [
+       "claude-handoff",
+       "把对话交给后台新代理继续"
+      ]
+     ],
+     "cat_en": "AI collaboration"
+    }
+   ],
+   "group_en": "Other"
+  }
+ ]
+}

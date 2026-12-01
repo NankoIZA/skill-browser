@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sb-token" content="__SB_TOKEN__">
+<title>技能速览</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23d9653b'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d1b18; --muted:#6f6a62; --line:#e3dfd6;
+  --accent:#d9653b; --accent-soft:#fbe9e1; --chip:#efebe3; --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.05);
+  --video:#d9653b; --design:#3c7dbf; --other:#5b8a4e; --new:#b0892b;
+  --ok:#2f9a5a; --ok-soft:#e6f4ea; --tool:#8a5cc7; --tool-soft:#f1eafa;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1a1917; --panel:#242220; --ink:#ece8e1; --muted:#9c968c; --line:#35322e;
+    --accent:#ee8158; --accent-soft:#3a2a22; --chip:#2e2b28; --shadow:0 1px 2px rgba(0,0,0,.3);
+    --video:#ee8158; --design:#6ea6dd; --other:#8dba7f; --new:#d7b25a;
+    --ok:#5cc184; --ok-soft:#1f3327; --tool:#b08ee0; --tool-soft:#2d2638;
+  }
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* 顶栏 */
+header{padding:12px 16px 8px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:16px;margin:0;white-space:nowrap}
+header .count{color:var(--muted);font-size:12px;white-space:nowrap}
+#q{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:7px 10px;font:inherit;outline:none}
+#q:focus{border-color:var(--accent)}
+#refresh{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+#refresh:hover{border-color:var(--accent);color:var(--accent)}
+#refresh.busy{opacity:.5;pointer-events:none}
+#gear{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:5px 9px;font-size:15px;line-height:1}
+#gear:hover{border-color:var(--accent);color:var(--accent)}
+
+/* 分组切换 */
+nav{display:flex;gap:6px;padding:8px 16px;overflow-x:auto;border-bottom:1px solid var(--line);background:var(--panel);scrollbar-width:thin}
+nav button{border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:3px 12px;white-space:nowrap;font-size:13px}
+nav button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+nav button.usedtab{border-color:var(--ok);color:var(--ok)}
+nav button.usedtab.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+nav button.grp{cursor:grab}
+nav button.dragging{opacity:.4}
+nav button.dropL{box-shadow:-3px 0 0 var(--accent)}
+nav button.dropR{box-shadow:3px 0 0 var(--accent)}
+
+main{flex:1;display:flex;min-height:0}
+#list{flex:1;overflow-y:auto;padding:8px 16px 16px;min-width:0}
+
+/* 小分类（可折叠） */
+.cat{margin-top:14px}
+.cat h2{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;padding:3px 0;border-radius:6px}
+.cat h2::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--gc);flex:none}
+.cat h2 small{font-weight:400}
+.cat h2:hover{color:var(--ink)}
+.cat h2 .dash{flex:1;min-width:20px;border-bottom:1.5px dashed var(--line);align-self:center;margin:0 2px 0 6px}
+.cat h2:hover .dash{border-color:var(--gc)}
+.cat h2 .arr{font-size:11px;transition:transform .15s;color:var(--muted);padding:0 4px}
+.cat h2:hover .arr{color:var(--gc)}
+.cat.fold h2 .arr{transform:rotate(-90deg)}
+.cat.fold .grid{display:none}
+.cat.fold h2{opacity:.75}
+.foldall{margin-left:auto;font-size:12px;color:var(--muted);background:none;border:none;padding:3px 4px;white-space:nowrap}
+.foldall:hover{color:var(--accent)}
+.usedbar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
+.usedbar button{background:none;border:none;color:var(--muted);font-size:12px;padding:0;text-decoration:underline}
+.usedbar button:hover{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+
+/* 卡片 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px 9px 12px;cursor:grab;position:relative;box-shadow:var(--shadow);transition:border-color .12s, transform .12s;user-select:none}
+.card:hover{border-color:var(--gc)}
+.card:active{cursor:grabbing}
+.card.sel{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.card .nm{font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;font-weight:600;padding-right:26px;word-break:break-all}
+.card .zh{color:var(--muted);font-size:12.5px;margin-top:2px;padding-right:18px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .add{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:6px;border:1px solid var(--line);background:var(--bg);line-height:18px;padding:0;font-size:15px}
+.card .add:hover{border-color:var(--accent);color:var(--accent)}
+.card.inbag .add{background:var(--accent);border-color:var(--accent);color:#fff}
+.card .vid{position:absolute;bottom:7px;right:32px;font-size:11px;color:var(--accent);font-weight:600}
+.card.hasvid{border-left:3px solid var(--accent);padding-bottom:26px}
+.card .chk{position:absolute;bottom:6px;right:6px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:transparent;font-size:12px;line-height:16px;padding:0;font-weight:700}
+.card .chk:hover{border-color:var(--ok);color:var(--ok)}
+.card.used{background:var(--ok-soft);border-color:var(--ok)}
+.card.used .chk{background:var(--ok);border-color:var(--ok);color:#fff}
+/* 工具（非技能） */
+.card .tag{display:inline-block;font:600 10.5px system-ui,sans-serif;color:var(--tool);background:var(--tool-soft);border-radius:4px;padding:0 5px;margin-right:5px;vertical-align:1px}
+.card .rel{font-size:11.5px;color:var(--tool);margin-top:3px}
+.rels{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.rels .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:2px 10px;font:12px Consolas,monospace;cursor:grab;user-select:none}
+.rels .chip:hover{border-color:var(--accent);color:var(--accent)}
+.rels .chip.used{border-color:var(--ok);background:var(--ok-soft)}
+#detail .sub{font-size:12px;font-weight:600;color:var(--muted);margin:0 0 6px}
+#detail .back{border:none;background:none;color:var(--accent);font-size:12px;padding:0;margin-bottom:8px;display:block}
+
+/* 详情 */
+#detail{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px;display:none}
+#detail.show{display:block}
+#detail .close{float:right;border:none;background:none;font-size:18px;color:var(--muted);padding:0 4px}
+#detail h3{font-family:Consolas,monospace;font-size:15px;margin:0 0 4px;word-break:break-all}
+#detail .crumb{font-size:12px;color:var(--muted);margin-bottom:12px}
+.sample{aspect-ratio:16/9;border-radius:10px;background:var(--chip);display:grid;place-items:center;color:var(--muted);font-size:13px;overflow:hidden;margin-bottom:12px;border:1px dashed var(--line)}
+.sample.empty{aspect-ratio:auto;height:44px}
+.sample video,.sample img{width:100%;height:100%;object-fit:contain;background:#000}
+#detail .zhbig{font-size:14px;margin:0 0 10px}
+#detail .en{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+#detail .path{font-size:11px;color:var(--muted);font-family:Consolas,monospace;word-break:break-all;margin-bottom:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 12px;font-size:13px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn[disabled]{opacity:.4;cursor:default}
+.dragme{margin-top:12px;border:1.5px dashed var(--accent);border-radius:10px;padding:10px;text-align:center;color:var(--accent);cursor:grab;font-size:13px;user-select:none}
+
+/* 设置 */
+#settings{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-start;justify-content:center;z-index:20;padding:60px 16px}
+#settings.show{display:flex}
+#settings .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:560px;box-shadow:0 12px 40px rgba(0,0,0,.25);position:relative;max-height:100%;overflow-y:auto}
+#settings h3{margin:0 0 12px;font-size:16px}
+#settings .close{position:absolute;top:10px;right:12px;border:none;background:none;font-size:20px;color:var(--muted)}
+#settings .lab{font-weight:600;font-size:13px;margin-top:14px}
+#settings .lab:first-of-type{margin-top:0}
+#settings .hint{font-size:12px;color:var(--muted);margin:4px 0 10px}
+#settings code{font-family:Consolas,monospace;background:var(--chip);padding:0 4px;border-radius:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:6px}
+.seg button{border:none;background:var(--bg);padding:5px 14px;font-size:13px}
+.seg button.on{background:var(--ink);color:var(--panel)}
+.dirrow{display:flex;gap:6px;margin-bottom:6px}
+.dirrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 8px;font:12.5px Consolas,monospace;outline:none}
+.dirrow input:focus{border-color:var(--accent)}
+.dirrow .btn{padding:5px 10px;white-space:nowrap}
+#setErr,#toolErr{color:#d64545;font-size:12.5px;margin-top:8px;min-height:1em}
+.toolrow{border:1px solid var(--line);border-radius:10px;padding:8px 8px 2px;margin-bottom:8px;background:var(--bg)}
+.toolrow .dirrow input{background:var(--panel)}
+/* 右键菜单 */
+#menu{position:fixed;z-index:50;min-width:190px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:5px;display:none}
+#menu.show{display:block}
+#menu .mt{font:600 12px Consolas,monospace;color:var(--muted);padding:5px 10px 6px;border-bottom:1px solid var(--line);margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+#menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;background:none;padding:6px 10px;border-radius:6px;font-size:13px}
+#menu button:hover{background:var(--chip)}
+#menu button .ic{width:16px;text-align:center;opacity:.8}
+#menu hr{border:none;border-top:1px solid var(--line);margin:4px 2px}
+#menu button.danger{color:#d64545}
+#menu button.danger:hover{background:#fbe5e5}
+/* 确认框 */
+#confirm{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+#confirm.show{display:flex}
+#confirm .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:460px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#confirm h3{margin:0 0 10px;font-size:16px}
+#confirm p{font-size:13px;margin:0 0 8px;line-height:1.6}
+#confirm code{font:12px Consolas,monospace;background:var(--chip);padding:1px 5px;border-radius:4px;word-break:break-all}
+#confirm .warn{color:#b5541f;font-size:12.5px}
+#confirm .opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px;cursor:pointer;font-size:13px}
+#confirm .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+#confirm .opt input{margin-top:3px}
+#confirm .opt small{color:var(--muted)}
+#confirm .opt small.warn{color:#b5541f}
+#confirm .btn.danger{background:#d64545;border-color:#d64545;color:#fff}
+.hiddenrow{display:flex;align-items:center;gap:8px;font:12.5px Consolas,monospace;padding:3px 0}
+.hiddenrow button{font-family:system-ui,sans-serif}
+#down{position:fixed;top:0;left:0;right:0;background:#d64545;color:#fff;font-size:13px;padding:8px 16px;text-align:center;display:none;z-index:40}
+#down.show{display:block}
+.nodata{padding:40px 10px;text-align:center;color:var(--muted)}
+.nodata button{margin-top:10px}
+
+/* 本次清单 */
+#bag{border-top:1px solid var(--line);background:var(--panel);padding:8px 16px;display:flex;align-items:center;gap:8px;min-height:50px}
+#bag .lbl{font-size:12px;color:var(--muted);white-space:nowrap}
+#bagItems{flex:1;display:flex;gap:6px;overflow-x:auto;min-width:0;scrollbar-width:thin}
+#bagItems span{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 4px 2px 10px;font:12px Consolas,monospace;white-space:nowrap;display:flex;align-items:center;gap:2px}
+#bagItems span b{font-weight:400;cursor:pointer;padding:0 5px;border-radius:999px}
+#bagItems span b:hover{background:var(--accent);color:#fff}
+#bagItems .empty{background:none;color:var(--muted);font-family:inherit;padding:0}
+#bagDrag{border:1.5px dashed var(--accent);color:var(--accent);background:none;border-radius:8px;padding:5px 10px;cursor:grab;white-space:nowrap;font-size:13px}
+#bagDrag[disabled]{opacity:.4;cursor:default}
+
+#toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:var(--panel);padding:6px 14px;border-radius:8px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.none{color:var(--muted);padding:30px 0;text-align:center}
+mark{background:var(--accent-soft);color:inherit;border-radius:3px}
+
+/* 窄窗口：详情改为覆盖层 */
+@media (max-width:760px){
+  #detail{position:fixed;inset:auto 0 50px 0;width:auto;max-height:72%;border-left:none;border-top:1px solid var(--line);box-shadow:0 -8px 30px rgba(0,0,0,.18);border-radius:14px 14px 0 0;z-index:5}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <input id="q" autocomplete="off">
+  <span class="count" id="count"></span>
+  <button id="refresh"></button>
+  <button id="gear">⚙</button>
+</header>
+<div id="settings">
+  <div class="sheet">
+    <button class="close" id="setClose">×</button>
+    <h3 data-t="settings"></h3>
+    <div class="lab">语言 / Language</div>
+    <div class="seg" id="langSeg"><button data-l="zh">简体中文</button><button data-l="en">English</button></div>
+    <div class="lab" data-t="skillDirs"></div>
+    <p class="hint" data-t="dirHint" data-html="1"></p>
+    <div id="dirList"></div>
+    <button class="btn" id="addDir" data-t="addDir"></button>
+    <div id="setErr"></div>
+    <div class="btns" style="margin-top:12px;justify-content:flex-end">
+      <button class="btn primary" id="setSave" data-t="saveRefresh"></button>
+    </div>
+    <div class="lab" data-t="hiddenLab"></div>
+    <div id="hiddenList"></div>
+    <div class="lab" data-t="toolsLab"></div>
+    <p class="hint" data-t="toolsHint"></p>
+    <div id="toolList"></div>
+    <button class="btn" id="addTool" data-t="addTool"></button>
+    <div id="toolErr"></div>
+    <div class="btns" style="margin-top:12px;justify-content:flex-end">
+      <button class="btn primary" id="saveTools" data-t="saveTools"></button>
+    </div>
+  </div>
+</div>
+<nav id="nav"></nav>
+<main>
+  <section id="list"></section>
+  <aside id="detail"></aside>
+</main>
+<footer id="bag">
+  <span class="lbl" data-t="bag"></span>
+  <div id="bagItems"></div>
+  <button id="fmt" class="btn"></button>
+  <button id="bagCopy" class="btn" data-t="copy"></button>
+  <button id="bagDrag" draggable="true"></button>
+</footer>
+<div id="toast"></div>
+<div id="down" data-t="down"></div>
+<div id="menu"></div>
+<div id="confirm"><div class="sheet"><h3 id="cfTitle"></h3><div id="cfBody"></div>
+  <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="cfNo"></button><button class="btn danger" id="cfYes"></button></div></div></div>
+
+<script>
+// ===== 界面文字（简体中文 / English）=====
+const I18N = {
+  zh: {
+    title: "技能速览", search: "搜索技能名或说明（按 / 聚焦）", total: n => `共 ${n} 个`, found: n => `找到 ${n} 个`,
+    refresh: "⟳ 刷新技能", refreshTip: "重新扫描技能目录（装了新技能后点一下）", scanning: "扫描中…", gearTip: "设置",
+    settings: "设置", skillDirs: "技能目录",
+    dirHint: "放技能的文件夹（里面每个子文件夹有一个 SKILL.md）。可以加多个，同名技能以靠上的目录为准。常见位置：<code>C:\\Users\\你的用户名\\.claude\\skills</code>",
+    dirPh: "例如 C:\\Users\\你的名字\\.claude\\skills", browse: "浏览…", picking: "请在弹窗里选…", delRow: "删除这一行",
+    addDir: "＋ 再加一个目录", saveRefresh: "保存并刷新", saving: "保存并扫描中…", close: "关闭",
+    all: "全部", usedTab: n => `✓ 已用 ${n}`, usedBar: n => `本次工程已用 ${n} 个技能`, clearUsed: "全部取消勾选", clearedUsed: "已全部取消勾选",
+    foldAll: "全部收起", openAll: "全部展开", clickFold: "点击收起", clickOpen: "点击展开",
+    cardTip: "点击看详情 · 按住拖进对话框 · 右键复制", navDragTip: "点击切换 · 按住左右拖动可调整顺序", addTip: "加入本次清单", chkOn: "取消“已用”", chkOff: "标记为本次工程已用", sample: "▶ 样片",
+    noSample: "样片待补", inBag: "移出清单", toBag: "加入本次清单", copy: "复制", dragHere: "⇢ 按住这里拖进对话框",
+    bag: "本次清单", bagEmpty: "点卡片右上角 + 加入，可一次拖多个", bagDrag: n => n ? `⇢ 拖全部 ${n}` : "⇢ 拖全部",
+    bagDragTip: "按住拖进 AI 对话框", copyTip: "复制清单文字，到对话框 Ctrl+V", remove: "移出",
+    fmtShort: "格式：精简", fmtLong: "格式：带说明", fmtTip: "拖入对话框的文字格式",
+    fmtToastShort: "拖入：【技能:名字】", fmtToastLong: "拖入：技能名 + 说明",
+    copied: "已复制，到对话框按 Ctrl+V 粘贴", nSkills: n => `${n} 个技能`,
+    noneFound: q => `没有找到“${q}”`, noData: "在技能目录里没有找到技能", missingDirs: d => `找不到目录：${d}`, setDirs: "⚙ 设置技能目录",
+    needApp: "请从桌面图标打开，才能使用这个功能", missingToast: "有目录找不到，请到 ⚙ 设置里检查",
+    refreshed: (t, n) => n ? `共 ${t} 个，新增待整理 ${n} 个` : `已刷新，共 ${t} 个，没有新技能`, refreshFail: m => "刷新失败：" + m,
+    saved: n => `已保存，共找到 ${n} 个技能`, saveFail: "保存失败", pickFail: "打不开选择窗口，请直接粘贴路径",
+    short1: n => `【技能:${n}】`, long1: (n, d) => `本次视频使用技能：${n}（${d}）`, longN: "本次视频请使用以下技能：", longItem: (i, n, d) => `${i}. ${n}（${d}）`,
+    toolShort: (n, p) => `【工具:${n}｜${p}】`, toolLong: (n, d, p) => `本次视频使用工具：${n}（${d}；位置 ${p}）`, toolItem: (i, n, d, p) => `${i}. 工具 ${n}（${d}；位置 ${p}）`,
+    toolTag: "工具", relCount: n => `🔗 可搭配 ${n} 个技能`, relTitle: n => `可搭配的技能 ${n} 个（点击查看，可直接拖进对话框）`, relNone: "暂无对应技能",
+    usedBy: "用到它的工具", back: n => `← 返回 ${n}`,
+    toolsLab: "工具（非技能）", toolsHint: "不是技能、但做视频会用到的程序或源码文件夹（比如 ComfyUI、three.js）。加进来后会出现在“AI 视频工具（非技能）”分组，拖进对话框时会带上它的位置。",
+    toolName: "名称", toolCat: "分类（可空）", toolPath: "文件夹位置", toolDesc: "一句话说明", toolSkills: "可搭配的技能名，用逗号分开（可空）",
+    addTool: "＋ 添加一个工具", saveTools: "保存工具", toolsSaved: "工具已保存", noTools: "还没有添加工具。",
+    down: "后台服务已停止（窗口闲置太久或被关闭），请关掉这个窗口后重新打开。", authFail: "口令无效，请关掉窗口后重新打开",
+    openWithStart: "请双击文件夹里的 start.bat 打开，不能直接打开这个网页文件。", loadFail: m => "读取技能清单失败：" + m,
+    mDetail: "查看详情", mCopy: "复制拖入文字", mBagAdd: "加入本次清单", mBagDel: "移出本次清单", mUsedOn: "标记为已用", mUsedOff: "取消“已用”",
+    mReveal: "打开所在文件夹", mHide: "隐藏（可在设置里恢复）", mDelSkill: "删除…", mDelTool: "从工具列表移除…",
+    hidden: n => `已隐藏 ${n}`, hiddenLab: "已隐藏的项目", noHidden: "没有隐藏的项目。", unhide: "恢复", unhideAll: "全部恢复",
+    hiddenToast: n => `已隐藏 ${n}，可在 ⚙ 设置里恢复`, revealFail: "打不开文件夹",
+    cfDelSkill: n => `删除技能 ${n}？`, cfDelTool: n => `从工具列表移除 ${n}？`, cancel: "取消", cfYesSkill: "删除", cfYesTool: "移除",
+    cfBodyLink: (p, t) => `<p>它是一个<b>链接</b>：<code>${p}</code><br>指向真正的文件夹：<code>${t}</code></p>`,
+    optLink: "只删除链接（推荐）", optLinkSub: "真正的文件夹原样保留，以后可以重新链接回来",
+    optBoth: "连同真正的文件夹一起删除", optBothSub: "删掉链接，并把真正的文件夹移到回收站（可从回收站还原）",
+    sharedWarn: n => `还有 ${n} 个技能也指向这个真正的文件夹，一起删除的话它们也会失效。`, cfYesBoth: "全部删除",
+    cfBodyDir: p => `<p>文件夹 <code>${p}</code> 会被<b>移到回收站</b>，需要时可以从回收站还原。</p>`,
+    cfWarn: "注意：如果其他 AI（Codex、Antigravity 等）也从这个目录读技能，它们也将用不了这个技能。",
+    cfBodyTool: p => `<p>只是不再在这里显示，<b>不会删除</b>电脑上的 <code>${p}</code>。</p>`,
+    delDone: (n, how) => how === "link" ? `已删除 ${n} 的链接（源文件夹保留）` : how === "both" ? `已删除 ${n} 的链接，真正的文件夹已移到回收站` : `已把 ${n} 移到回收站`, delFail: m => "删除失败：" + m, toolRemoved: n => `已移除工具 ${n}`,
+  },
+  en: {
+    title: "Skill Browser", search: "Search skills (press / to focus)", total: n => `${n} skills`, found: n => `${n} found`,
+    refresh: "⟳ Refresh", refreshTip: "Rescan the skill folders (after installing new skills)", scanning: "Scanning…", gearTip: "Settings",
+    settings: "Settings", skillDirs: "Skill folders",
+    dirHint: "Folders that hold your skills (each sub-folder has a SKILL.md). You can add several; when names clash, the upper folder wins. Usually: <code>C:\\Users\\&lt;you&gt;\\.claude\\skills</code>",
+    dirPh: "e.g. C:\\Users\\you\\.claude\\skills", browse: "Browse…", picking: "Pick in the dialog…", delRow: "Remove this row",
+    addDir: "+ Add another folder", saveRefresh: "Save & refresh", saving: "Saving & scanning…", close: "Close",
+    all: "All", usedTab: n => `✓ Used ${n}`, usedBar: n => `${n} skills used in this project`, clearUsed: "Clear all", clearedUsed: "All cleared",
+    foldAll: "Collapse all", openAll: "Expand all", clickFold: "Click to collapse", clickOpen: "Click to expand",
+    cardTip: "Click for details · drag into the chat · right-click to copy", navDragTip: "Click to switch · drag sideways to reorder", addTip: "Add to this session's list", chkOn: "Unmark as used", chkOff: "Mark as used in this project", sample: "▶ Sample",
+    noSample: "No sample yet", inBag: "Remove from list", toBag: "Add to list", copy: "Copy", dragHere: "⇢ Drag this into the chat",
+    bag: "List", bagEmpty: "Click + on a card to collect several, then drag them all at once", bagDrag: n => n ? `⇢ Drag all ${n}` : "⇢ Drag all",
+    bagDragTip: "Drag into the AI chat", copyTip: "Copy the list, then Ctrl+V in the chat", remove: "Remove",
+    fmtShort: "Format: short", fmtLong: "Format: detailed", fmtTip: "Text format dropped into the chat",
+    fmtToastShort: "Drops [Skill: name]", fmtToastLong: "Drops name + description",
+    copied: "Copied — Ctrl+V in the chat", nSkills: n => `${n} skills`,
+    noneFound: q => `Nothing matches "${q}"`, noData: "No skills found in the skill folders", missingDirs: d => `Folder not found: ${d}`, setDirs: "⚙ Set skill folders",
+    needApp: "Open it from the desktop shortcut to use this", missingToast: "A folder is missing — check ⚙ Settings",
+    refreshed: (t, n) => n ? `${t} skills, ${n} new` : `Refreshed: ${t} skills, nothing new`, refreshFail: m => "Refresh failed: " + m,
+    saved: n => `Saved — ${n} skills found`, saveFail: "Save failed", pickFail: "Couldn't open the picker — paste the path instead",
+    short1: n => `[Skill: ${n}]`, long1: (n, d) => `Use this skill for this video: ${n} (${d})`, longN: "Use these skills for this video:", longItem: (i, n, d) => `${i}. ${n} (${d})`,
+    toolShort: (n, p) => `[Tool: ${n} | ${p}]`, toolLong: (n, d, p) => `Use this tool for this video: ${n} (${d}; at ${p})`, toolItem: (i, n, d, p) => `${i}. Tool ${n} (${d}; at ${p})`,
+    toolTag: "TOOL", relCount: n => `🔗 Works with ${n} skills`, relTitle: n => `Works with ${n} skills (click to view, or drag into the chat)`, relNone: "No matching skills yet",
+    usedBy: "Tools that use it", back: n => `← Back to ${n}`,
+    toolsLab: "Tools (not skills)", toolsHint: "Programs or source folders you use for video work that are not skills (e.g. ComfyUI, three.js). They appear in the \"AI video tools\" group, and dragging one into the chat includes its location.",
+    toolName: "Name", toolCat: "Category (optional)", toolPath: "Folder", toolDesc: "One-line description", toolSkills: "Skills that work with it, comma-separated (optional)",
+    addTool: "+ Add a tool", saveTools: "Save tools", toolsSaved: "Tools saved", noTools: "No tools added yet.",
+    down: "The background helper has stopped (idle too long or closed). Close this window and open it again.", authFail: "Session expired — close the window and open it again",
+    openWithStart: "Open it by double-clicking start.bat in the folder — this page cannot be opened directly.", loadFail: m => "Could not load the skill list: " + m,
+    mDetail: "Details", mCopy: "Copy drop text", mBagAdd: "Add to list", mBagDel: "Remove from list", mUsedOn: "Mark as used", mUsedOff: "Unmark as used",
+    mReveal: "Show in folder", mHide: "Hide (restore in Settings)", mDelSkill: "Delete…", mDelTool: "Remove from tools…",
+    hidden: n => `${n} hidden`, hiddenLab: "Hidden items", noHidden: "Nothing hidden.", unhide: "Restore", unhideAll: "Restore all",
+    hiddenToast: n => `${n} hidden — restore it in ⚙ Settings`, revealFail: "Could not open the folder",
+    cfDelSkill: n => `Delete skill ${n}?`, cfDelTool: n => `Remove tool ${n}?`, cancel: "Cancel", cfYesSkill: "Delete", cfYesTool: "Remove",
+    cfBodyLink: (p, t) => `<p>This is a <b>link</b>: <code>${p}</code><br>pointing to the real folder: <code>${t}</code></p>`,
+    optLink: "Delete the link only (recommended)", optLinkSub: "The real folder stays, so you can link it again later",
+    optBoth: "Delete the link and the real folder", optBothSub: "Removes the link and moves the real folder to the Recycle Bin (restorable)",
+    sharedWarn: n => `${n} other skill(s) point to the same real folder and will stop working too.`, cfYesBoth: "Delete both",
+    cfBodyDir: p => `<p>The folder <code>${p}</code> will be <b>moved to the Recycle Bin</b>; you can restore it from there.</p>`,
+    cfWarn: "Note: other AI apps (Codex, Antigravity…) reading skills from this folder will lose this skill too.",
+    cfBodyTool: p => `<p>It just stops showing here — <b>nothing is deleted</b> from <code>${p}</code>.</p>`,
+    delDone: (n, how) => how === "link" ? `Removed the link to ${n} (folder kept)` : how === "both" ? `Removed ${n}'s link and moved its real folder to the Recycle Bin` : `Moved ${n} to the Recycle Bin`, delFail: m => "Delete failed: " + m, toolRemoved: n => `Removed tool ${n}`,
+  }
+};
+let lang = null;
+try { lang = localStorage.getItem("lang"); } catch (e) {}
+if (lang !== "zh" && lang !== "en") lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+const T = (k, ...a) => { const v = I18N[lang][k]; return typeof v === "function" ? v(...a) : v; };
+
+// 和本地小服务通信：每个请求带上本次会话的口令（服务端注入到页面里，别的网页拿不到）
+const TOKEN = (document.querySelector('meta[name="sb-token"]') || {}).content || "";
+async function api(path, body){
+  const r = await fetch(path, {method: body === undefined ? "GET" : "POST",
+    headers: {"X-SB-Token": TOKEN, "Content-Type": "application/json"},
+    body: body === undefined ? undefined : JSON.stringify(body)});
+  let j;
+  try { j = await r.json(); } catch (e) { throw new Error(r.status === 403 ? T("authFail") : "HTTP " + r.status); }
+  if (!j.ok && j.error && body !== undefined && r.status >= 400) throw new Error(j.error);
+  return j;
+}
+let D = {total: 0, dirs: [], missing: [], groups: []};
+const GC = {"做视频":"var(--video)","AI 视频工具（非技能）":"var(--tool)","设计":"var(--design)","其他":"var(--other)","新技能·待整理":"var(--new)"};
+// byName 的键是 id：技能就是技能名，工具是 "tool:名字"（工具和技能可能同名）
+let all = [], byName = {}, toolsOf = {};
+function indexData(){
+  all = []; toolsOf = {};
+  D.groups.forEach(g => g.categories.forEach(c => c.items.forEach(it => {
+    it.id = it.kind === "tool" ? "tool:" + it.name : it.name;
+    it.group = g.group; it.groupObj = g; it.cat = c.cat; it.catObj = c; all.push(it);
+  })));
+  byName = Object.fromEntries(all.map(i => [i.id, i]));
+  all.filter(i => i.kind === "tool").forEach(t => (t.skills || []).forEach(s => (toolsOf[s] = toolsOf[s] || []).push(t.id)));
+}
+const disp = id => byName[id] ? (byName[id].kind === "tool" ? "🔧" + byName[id].name : byName[id].name) : id;
+indexData();
+const gName = g => lang === "en" ? (g.group_en || g.group) : g.group;
+const cName = c => lang === "en" ? (c.cat_en || c.cat) : c.cat;
+// 英文界面用英文原说明的第一句
+const enShort = it => { const s = (it.en || "").split(/(?<=[.!?])\s/)[0]; return s.length > 110 ? s.slice(0, 107) + "…" : s; };
+const short = it => lang === "en" ? (enShort(it) || it.zh) : (it.zh || it.en.slice(0, 60));
+
+// 收起的小分类、已用勾选（记住状态）
+let folded = new Set(), used = new Set();
+try { folded = new Set(JSON.parse(localStorage.getItem("folded") || "[]")); } catch (e) {}
+try { used = new Set(JSON.parse(localStorage.getItem("usedSkills") || "[]")); } catch (e) {}
+const saveFolded = () => { try { localStorage.setItem("folded", JSON.stringify([...folded])); } catch (e) {} };
+const saveUsed = () => { try { localStorage.setItem("usedSkills", JSON.stringify([...used])); } catch (e) {} };
+function toggleUsed(n){ used.has(n) ? used.delete(n) : used.add(n); saveUsed(); render(); }
+
+// 顶部分组的顺序（可拖拽调整，记住）；没排过的分组保持原来的相对位置
+let groupOrder = [];
+try { groupOrder = JSON.parse(localStorage.getItem("groupOrder") || "[]"); } catch (e) {}
+function sortedGroups(){
+  const rank = g => { const i = groupOrder.indexOf(g.group); return i < 0 ? 1000 + D.groups.indexOf(g) : i; };
+  return [...D.groups].sort((a, b) => rank(a) - rank(b));
+}
+const firstGroup = () => { const s = sortedGroups(); return s.length ? s[0].group : "*"; };
+let curGroup = firstGroup();
+let selected = null;
+let bag = [];
+try { bag = JSON.parse(localStorage.getItem("skillBag") || "[]"); } catch (e) {}
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// 拖进对话框 / 复制时的文字
+let fmt = "short";
+try { fmt = localStorage.getItem("dropFmt") || "short"; } catch (e) {}
+function textFor(names){
+  const items = names.map(n => byName[n]).filter(Boolean);
+  const isT = it => it.kind === "tool";
+  // 精简：每个技能是一个很短的整体标记，前后带空格，接连拖入不容易插进别人中间（工具带上位置，AI 才找得到）
+  if (fmt === "short") return " " + items.map(it => isT(it) ? T("toolShort", it.name, it.path) : T("short1", it.name)).join(" ") + " ";
+  if (items.length === 1) return isT(items[0]) ? T("toolLong", items[0].name, short(items[0]), items[0].path) : T("long1", items[0].name, short(items[0]));
+  return T("longN") + "\n" + items.map((it, i) => isT(it) ? T("toolItem", i + 1, it.name, short(it), it.path) : T("longItem", i + 1, it.name, short(it))).join("\n");
+}
+
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+async function copy(text){
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast(T("copied"));
+}
+
+function setDrag(el, getNames){
+  // 右键：单个技能/工具弹出菜单；“拖全部”按钮直接复制整张清单
+  el.addEventListener("contextmenu", e => {
+    const n = getNames(); if (!n.length) return;
+    e.preventDefault();
+    if (el.id === "bagDrag") copy(textFor(n)); else openMenu(e, n[0]);
+  });
+  el.addEventListener("dragstart", e => {
+    const names = getNames();
+    if (!names.length) { e.preventDefault(); return; }
+    e.dataTransfer.effectAllowed = "copy";
+    e.dataTransfer.setData("text/plain", textFor(names));
+    const ghost = document.createElement("div");
+    ghost.textContent = names.length === 1 ? disp(names[0]) : T("nSkills", names.length);
+    ghost.style.cssText = "position:fixed;top:-100px;left:0;padding:4px 12px;border-radius:999px;background:#d9653b;color:#fff;font:600 13px Consolas,monospace";
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 10, 12);
+    setTimeout(() => ghost.remove(), 0);
+  });
+}
+
+function hl(s, q){ s = esc(s); if (!q) return s; const i = s.toLowerCase().indexOf(q.toLowerCase()); return i < 0 ? s : s.slice(0, i) + "<mark>" + s.slice(i, i + q.length) + "</mark>" + s.slice(i + q.length); }
+
+// 静态文字换语言
+function applyStatic(){
+  document.documentElement.lang = lang === "en" ? "en" : "zh-CN";
+  document.title = T("title");
+  document.querySelectorAll("[data-t]").forEach(el => { el.dataset.html ? el.innerHTML = T(el.dataset.t) : el.textContent = T(el.dataset.t); });
+  $("#q").placeholder = T("search");
+  $("#refresh").textContent = T("refresh"); $("#refresh").title = T("refreshTip");
+  $("#gear").title = T("gearTip"); $("#setClose").title = T("close");
+  $("#bagCopy").title = T("copyTip"); $("#bagDrag").title = T("bagDragTip"); $("#fmt").title = T("fmtTip");
+  document.querySelectorAll("#langSeg button").forEach(b => b.classList.toggle("on", b.dataset.l === lang));
+  renderFmt(); renderBag();
+}
+
+function renderNav(){
+  const q = $("#q").value.trim();
+  $("#nav").innerHTML = sortedGroups().map(g => {
+    const n = g.categories.reduce((a, c) => a + c.items.filter(it => !hiddenSet.has(it.id)).length, 0);
+    return `<button data-g="${esc(g.group)}" class="grp ${!q && g.group === curGroup ? "on" : ""}" draggable="true" title="${T("navDragTip")}">${esc(gName(g))} ${n}</button>`;
+  }).join("") + `<button data-g="*" class="${!q && curGroup === "*" ? "on" : ""}">${T("all")} ${all.filter(it => !hiddenSet.has(it.id)).length}</button>` +
+    (used.size ? `<button data-g="@used" class="usedtab ${!q && curGroup === "@used" ? "on" : ""}">${T("usedTab", used.size)}</button>` : "");
+  $("#nav").querySelectorAll("button").forEach(b => b.onclick = () => { curGroup = b.dataset.g; $("#q").value = ""; render(); $("#list").scrollTop = 0; });
+  // 拖拽排序：只在分组按钮之间换位置（不带文字，拖到对话框里不会插入任何东西）
+  const grps = [...$("#nav").querySelectorAll("button.grp")];
+  let dragKey = null;
+  const clearMarks = () => grps.forEach(x => x.classList.remove("dropL", "dropR", "dragging"));
+  grps.forEach(b => {
+    b.addEventListener("dragstart", e => { dragKey = b.dataset.g; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-skill-group", dragKey); b.classList.add("dragging"); });
+    b.addEventListener("dragend", () => { dragKey = null; clearMarks(); });
+    b.addEventListener("dragover", e => {
+      if (!dragKey || dragKey === b.dataset.g) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "move";
+      const r = b.getBoundingClientRect(), right = e.clientX > r.left + r.width / 2;
+      grps.forEach(x => x !== b && x.classList.remove("dropL", "dropR"));
+      b.classList.toggle("dropR", right); b.classList.toggle("dropL", !right);
+    });
+    b.addEventListener("dragleave", () => b.classList.remove("dropL", "dropR"));
+    b.addEventListener("drop", e => {
+      e.preventDefault();
+      if (!dragKey || dragKey === b.dataset.g) return;
+      const order = sortedGroups().map(g => g.group).filter(k => k !== dragKey);
+      let at = order.indexOf(b.dataset.g) + (b.classList.contains("dropR") ? 1 : 0);
+      order.splice(at, 0, dragKey);
+      groupOrder = order;
+      try { localStorage.setItem("groupOrder", JSON.stringify(groupOrder)); } catch (e2) {}
+      dragKey = null; render();
+    });
+  });
+}
+
+function render(){
+  if (curGroup === "@used" && !used.size) curGroup = firstGroup();
+  renderNav();
+  const q = $("#q").value.trim().toLowerCase();
+  const onlyUsed = !q && curGroup === "@used";
+  const groups = sortedGroups().filter(g => q || curGroup === "*" || onlyUsed || g.group === curGroup);
+  let html = "", shown = 0;
+  if (onlyUsed) {
+    html += `<div class="usedbar">${T("usedBar", used.size)}<button id="clearUsed">${T("clearUsed")}</button></div>`;
+  } else if (!q) {
+    const cats = groups.flatMap(g => g.categories.map(c => g.group + "/" + c.cat));
+    const allFolded = cats.length && cats.every(k => folded.has(k));
+    html += `<div style="display:flex"><button class="foldall" data-all="${allFolded ? "open" : "fold"}">${allFolded ? T("openAll") : T("foldAll")}</button></div>`;
+  }
+  groups.forEach(g => g.categories.forEach(c => {
+    const items = c.items.filter(it => (!q || (it.name + " " + it.zh + " " + it.en + " " + c.cat + " " + (c.cat_en || "")).toLowerCase().includes(q)) && (!onlyUsed || used.has(it.id)) && !hiddenSet.has(it.id));
+    if (!items.length) return;
+    shown += items.length;
+    const key = g.group + "/" + c.cat;
+    const isFold = !q && !onlyUsed && folded.has(key);   // 搜索和“已用”视图时总是展开
+    const pre = (q || curGroup === "*" || onlyUsed) ? `${esc(gName(g))} · ` : "";
+    html += `<div class="cat${isFold ? " fold" : ""}" data-k="${esc(key)}" style="--gc:${GC[g.group] || "var(--accent)"}"><h2 title="${isFold ? T("clickOpen") : T("clickFold")}">${pre}${esc(cName(c))} <small>${items.length}</small><span class="dash"></span><span class="arr">▼</span></h2><div class="grid">` +
+      items.map(it => `<div class="card${it.id === selected ? " sel" : ""}${bag.includes(it.id) ? " inbag" : ""}${used.has(it.id) ? " used" : ""}${it.sample ? " hasvid" : ""}" draggable="true" data-n="${esc(it.id)}" title="${T("cardTip")}">
+        <div class="nm">${it.kind === "tool" ? `<span class="tag">${T("toolTag")}</span>` : ""}${hl(it.name, q)}</div><div class="zh">${hl(short(it), q)}</div>
+        ${it.kind === "tool" ? `<div class="rel">${(it.skills || []).length ? T("relCount", it.skills.length) : T("relNone")}</div>` : ""}
+        <button class="add" title="${T("addTip")}">${bag.includes(it.id) ? "✓" : "+"}</button>${it.sample ? `<span class="vid">${T("sample")}</span>` : ""}
+        <button class="chk" title="${used.has(it.id) ? T("chkOn") : T("chkOff")}">✓</button></div>`).join("") +
+      `</div></div>`;
+  }));
+  $("#list").innerHTML = !D.total
+    ? `<div class="nodata">${T("noData")}${D.missing && D.missing.length ? `<br>${esc(T("missingDirs", D.missing.join("; ")))}` : ""}<br><button class="btn primary" id="goSet">${T("setDirs")}</button></div>`
+    : html || `<div class="none">${esc(T("noneFound", q))}</div>`;
+  const gs = $("#goSet"); if (gs) gs.onclick = openSettings;
+  $("#count").textContent = q ? T("found", shown) : T("total", D.total);
+  const cu = $("#clearUsed");
+  if (cu) cu.onclick = () => { used.clear(); saveUsed(); curGroup = firstGroup(); render(); toast(T("clearedUsed")); };
+  $("#list").querySelectorAll(".cat h2").forEach(h => h.onclick = () => {
+    if (q || onlyUsed) return;
+    const k = h.parentElement.dataset.k;
+    folded.has(k) ? folded.delete(k) : folded.add(k);
+    saveFolded(); render();
+  });
+  const fa = $("#list .foldall");
+  if (fa) fa.onclick = () => {
+    groups.forEach(g => g.categories.forEach(c => { const k = g.group + "/" + c.cat; fa.dataset.all === "fold" ? folded.add(k) : folded.delete(k); }));
+    saveFolded(); render();
+  };
+  $("#list").querySelectorAll(".card").forEach(card => {
+    const n = card.dataset.n;
+    card.onclick = e => {
+      if (e.target.closest(".add")) { toggleBag(n); return; }
+      if (e.target.closest(".chk")) { toggleUsed(n); return; }
+      openDetail(n);
+    };
+    setDrag(card, () => [n]);
+  });
+}
+
+let backTo = null;   // 从工具点进技能时，记住可以返回的工具
+function openDetail(n, from){
+  backTo = from || null;
+  selected = n;
+  const it = byName[n];
+  const s = it.sample;
+  const isTool = it.kind === "tool";
+  const media = !s ? `<span>${T("noSample")}</span>` : /\.(mp4|webm)$/i.test(s) ? `<video src="${esc(s)}" autoplay loop muted controls playsinline></video>` : `<img src="${esc(s)}" alt="">`;
+  const chips = ids => `<div class="rels">${ids.map(id => `<span class="chip${used.has(id) ? " used" : ""}" draggable="true" data-id="${esc(id)}">${esc(disp(id))}</span>`).join("")}</div>`;
+  const rel = isTool
+    ? `<div class="sub">${T("relTitle", (it.skills || []).length)}</div>${(it.skills || []).length ? chips(it.skills) : `<p class="en">${T("relNone")}</p>`}`
+    : (toolsOf[n] && toolsOf[n].length ? `<div class="sub">${T("usedBy")}</div>${chips(toolsOf[n])}` : "");
+  $("#detail").innerHTML = `<button class="close" title="${T("close")}">×</button>
+    ${backTo && byName[backTo] ? `<button class="back">${esc(T("back", disp(backTo)))}</button>` : ""}
+    <h3>${isTool ? "🔧 " : ""}${esc(it.name)}</h3><div class="crumb">${esc(gName(it.groupObj))} › ${esc(cName(it.catObj))}</div>
+    <div class="sample${s ? "" : " empty"}">${media}</div>
+    ${lang === "zh" && it.zh ? `<p class="zhbig">${esc(it.zh)}</p>` : ""}
+    ${isTool && lang === "zh" ? "" : `<p class="en">${esc(it.en)}</p>`}
+    ${isTool ? rel : ""}
+    <div class="path">${esc(it.path)}</div>
+    ${isTool ? "" : rel}
+    <div class="btns">
+      <button class="btn primary" id="dAdd">${bag.includes(n) ? T("inBag") : T("toBag")}</button>
+      <button class="btn" id="dCopy">${T("copy")}</button>
+    </div>
+    <div class="dragme" draggable="true">${T("dragHere")}</div>`;
+  $("#detail").classList.add("show");
+  $("#detail .close").onclick = () => { selected = null; $("#detail").classList.remove("show"); render(); };
+  $("#dAdd").onclick = () => { toggleBag(n); openDetail(n, backTo); };
+  $("#dCopy").onclick = () => copy(textFor([n]));
+  setDrag($("#detail .dragme"), () => [n]);
+  $("#detail").querySelectorAll(".chip").forEach(ch => {
+    const id = ch.dataset.id;
+    ch.onclick = () => byName[id] && openDetail(id, n);
+    setDrag(ch, () => [id]);
+  });
+  const bk = $("#detail .back"); if (bk) bk.onclick = () => openDetail(backTo);
+  $("#detail").scrollTop = 0;
+  render();
+}
+
+function toggleBag(n){
+  const adding = !bag.includes(n);
+  bag = adding ? [...bag, n] : bag.filter(x => x !== n);
+  try { localStorage.setItem("skillBag", JSON.stringify(bag)); } catch (e) {}
+  // 右上角 + 和右下角“已用”勾同步
+  adding ? used.add(n) : used.delete(n);
+  saveUsed();
+  renderBag(); render();
+}
+function renderBag(){
+  $("#bagItems").innerHTML = bag.length ? bag.map(n => `<span>${esc(disp(n))}<b data-n="${esc(n)}" title="${T("remove")}">×</b></span>`).join("") : `<span class="empty">${T("bagEmpty")}</span>`;
+  $("#bagItems").querySelectorAll("b").forEach(b => b.onclick = () => toggleBag(b.dataset.n));
+  $("#bagDrag").disabled = !bag.length; $("#bagCopy").disabled = !bag.length;
+  $("#bagDrag").textContent = T("bagDrag", bag.length);
+}
+setDrag($("#bagDrag"), () => bag);
+$("#bagCopy").onclick = () => bag.length && copy(textFor(bag));
+
+function renderFmt(){ $("#fmt").textContent = fmt === "short" ? T("fmtShort") : T("fmtLong"); }
+$("#fmt").onclick = () => {
+  fmt = fmt === "short" ? "long" : "short";
+  try { localStorage.setItem("dropFmt", fmt); } catch (e) {}
+  renderFmt(); toast(fmt === "short" ? T("fmtToastShort") : T("fmtToastLong"));
+};
+
+// 刷新技能：请本地小服务重新扫描目录，再重新载入 data.js
+$("#refresh").onclick = async () => {
+  if (location.protocol === "file:") { toast(T("needApp")); return; }
+  const b = $("#refresh"); b.classList.add("busy"); b.textContent = T("scanning");
+  try {
+    const r = await api("/api/rebuild", {});
+    if (!r.ok) throw new Error(r.error || "");
+    await reloadData();
+    toast(r.missing && r.missing.length ? T("missingToast") : T("refreshed", r.total, r.new.length));
+  } catch (e) { toast(T("refreshFail", e.message)); }
+  b.classList.remove("busy"); b.textContent = T("refresh");
+};
+
+// 重新载入 data.js 并刷新界面
+async function reloadData(){
+  D = await api("/api/data"); indexData();
+  bag = bag.filter(n => byName[n]);
+  used = new Set([...used].filter(n => byName[n])); saveUsed();
+  if (selected && !byName[selected]) { selected = null; $("#detail").classList.remove("show"); }
+  if (curGroup !== "*" && curGroup !== "@used" && !D.groups.some(g => g.group === curGroup)) curGroup = firstGroup();
+  renderBag(); render();
+  if (selected) openDetail(selected, backTo);
+}
+
+// ⚙ 设置：语言、技能目录（可以多个，同名技能以靠前的目录为准）
+let dirRows = [];
+function renderSettings(){
+  $("#dirList").innerHTML = dirRows.map((d, i) => `<div class="dirrow">
+      <input value="${esc(d)}" data-i="${i}" placeholder="${esc(T("dirPh"))}" spellcheck="false">
+      <button class="btn" data-pick="${i}">${T("browse")}</button>
+      <button class="btn" data-del="${i}" title="${T("delRow")}" ${dirRows.length < 2 ? "disabled" : ""}>×</button></div>`).join("");
+  $("#dirList").querySelectorAll("input").forEach(el => el.oninput = () => { dirRows[+el.dataset.i] = el.value; });
+  $("#dirList").querySelectorAll("[data-del]").forEach(el => el.onclick = () => { dirRows.splice(+el.dataset.del, 1); renderSettings(); });
+  $("#dirList").querySelectorAll("[data-pick]").forEach(el => el.onclick = async () => {
+    const i = +el.dataset.pick; el.disabled = true; el.textContent = T("picking");
+    try {
+      const r = await api("/api/pickdir", {start: dirRows[i] || ""});
+      if (r.ok && r.path) dirRows[i] = r.path;
+    } catch (e) { toast(T("pickFail")); }
+    renderSettings();
+  });
+}
+async function openSettings(){
+  $("#setErr").textContent = "";
+  $("#toolErr").textContent = "";
+  try { dirRows = (await api("/api/settings")).skillDirs; } catch (e) { dirRows = D.dirs || [""]; }
+  if (!dirRows.length) dirRows = [""];
+  try { toolRows = (await api("/api/tools")).items || []; } catch (e) { toolRows = []; }
+  renderSettings(); renderTools(); renderHidden();
+  $("#settings").classList.add("show");
+}
+$("#gear").onclick = openSettings;
+$("#setClose").onclick = () => $("#settings").classList.remove("show");
+$("#settings").onclick = e => { if (e.target.id === "settings") $("#settings").classList.remove("show"); };
+$("#addDir").onclick = () => { dirRows.push(""); renderSettings(); $("#dirList").querySelector(`input[data-i="${dirRows.length - 1}"]`).focus(); };
+$("#setSave").onclick = async () => {
+  const b = $("#setSave"); b.disabled = true; b.textContent = T("saving"); $("#setErr").textContent = "";
+  try {
+    const r = await api("/api/settings", {skillDirs: dirRows});
+    if (!r.ok) throw new Error(r.error || T("saveFail"));
+    await reloadData();
+    $("#settings").classList.remove("show");
+    toast(T("saved", r.total));
+  } catch (e) { $("#setErr").textContent = e.message; }
+  b.disabled = false; b.textContent = T("saveRefresh");
+};
+
+// ⚙ 设置：工具（非技能的程序 / 源码仓库），保存在本机 tools.json
+let toolRows = [];
+function renderTools(){
+  const dk = lang === "en" ? "en" : "zh";
+  $("#toolList").innerHTML = toolRows.length ? toolRows.map((t, i) => `<div class="toolrow" data-i="${i}">
+      <div class="dirrow"><input data-f="name" value="${esc(t.name || "")}" placeholder="${esc(T("toolName"))}" style="flex:.6" spellcheck="false">
+        <input data-f="cat" value="${esc((lang === "en" ? t.cat_en : t.cat) || t.cat || "")}" placeholder="${esc(T("toolCat"))}" style="flex:.6">
+        <button class="btn" data-tdel="${i}" title="${T("delRow")}">×</button></div>
+      <div class="dirrow"><input data-f="path" value="${esc(t.path || "")}" placeholder="${esc(T("toolPath"))}" spellcheck="false">
+        <button class="btn" data-tpick="${i}">${T("browse")}</button></div>
+      <div class="dirrow"><input data-f="${dk}" value="${esc(t[dk] || "")}" placeholder="${esc(T("toolDesc"))}"></div>
+      <div class="dirrow"><input data-f="skills" value="${esc((t.skills || []).join(", "))}" placeholder="${esc(T("toolSkills"))}" spellcheck="false"></div>
+    </div>`).join("") : `<p class="hint">${T("noTools")}</p>`;
+  $("#toolList").querySelectorAll(".toolrow").forEach(row => {
+    const t = toolRows[+row.dataset.i];
+    row.querySelectorAll("input").forEach(el => el.oninput = () => {
+      const f = el.dataset.f;
+      if (f === "skills") t.skills = el.value.split(/[,，\s]+/).filter(Boolean);
+      else if (f === "cat") { if (lang === "en") t.cat_en = el.value; else t.cat = el.value; if (!t.cat) t.cat = el.value; }
+      else t[f] = el.value;
+    });
+  });
+  $("#toolList").querySelectorAll("[data-tdel]").forEach(el => el.onclick = () => { toolRows.splice(+el.dataset.tdel, 1); renderTools(); });
+  $("#toolList").querySelectorAll("[data-tpick]").forEach(el => el.onclick = async () => {
+    const i = +el.dataset.tpick; el.disabled = true; el.textContent = T("picking");
+    try { const r = await api("/api/pickdir", {start: toolRows[i].path || ""}); if (r.ok && r.path) { toolRows[i].path = r.path; if (!toolRows[i].name) toolRows[i].name = r.path.split(/[\\/]/).pop(); } }
+    catch (e) { toast(T("pickFail")); }
+    renderTools();
+  });
+}
+$("#addTool").onclick = () => { toolRows.push({name: "", path: "", cat: "", zh: "", en: "", skills: []}); renderTools(); };
+$("#saveTools").onclick = async () => {
+  const b = $("#saveTools"); b.disabled = true; $("#toolErr").textContent = "";
+  try {
+    const r = await api("/api/tools", {items: toolRows.filter(t => (t.name || "").trim())});
+    if (!r.ok) throw new Error(r.error || T("saveFail"));
+    await reloadData();
+    toast(T("toolsSaved"));
+  } catch (e) { $("#toolErr").textContent = e.message; }
+  b.disabled = false;
+};
+// 语言切换：立即生效并记住
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
+  lang = b.dataset.l;
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+  applyStatic(); renderSettings(); renderTools(); render();
+  if (selected) openDetail(selected, backTo);
+});
+// 告诉本地小服务窗口还开着（关掉窗口后它会自己退出）
+// 连续两次连不上就提示：后台服务已停止，需要重新打开窗口
+let pingFails = 0;
+if (location.protocol !== "file:") setInterval(() => fetch("/api/ping")
+  .then(r => { if (!r.ok) throw 0; pingFails = 0; $("#down").classList.remove("show"); })
+  .catch(() => { if (++pingFails >= 2) $("#down").classList.add("show"); }), 20000);
+
+$("#q").addEventListener("input", render);
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$("#settings").classList.contains("show")) { e.preventDefault(); $("#q").focus(); }
+  if (e.key === "Escape" && $("#menu").classList.contains("show")) { closeMenu(); return; }
+  if (e.key === "Escape" && $("#confirm").classList.contains("show")) { $("#cfNo").click(); return; }
+  if (e.key === "Escape" && $("#settings").classList.contains("show")) { $("#settings").classList.remove("show"); return; }
+  if (e.key === "Escape") { if ($("#q").value) { $("#q").value = ""; render(); } else { selected = null; $("#detail").classList.remove("show"); render(); } }
+});
+// ===== 右键菜单 =====
+function closeMenu(){ $("#menu").classList.remove("show"); }
+function openMenu(e, id){
+  const it = byName[id]; if (!it) return;
+  const isTool = it.kind === "tool";
+  const items = [
+    ["🔍", T("mDetail"), () => openDetail(id)],
+    ["⧉", T("mCopy"), () => copy(textFor([id]))],
+    [bag.includes(id) ? "−" : "+", bag.includes(id) ? T("mBagDel") : T("mBagAdd"), () => toggleBag(id)],
+    ["✓", used.has(id) ? T("mUsedOff") : T("mUsedOn"), () => toggleUsed(id)],
+    null,
+    ["📂", T("mReveal"), () => api("/api/reveal", {path: it.path}).catch(() => toast(T("revealFail")))],
+    ["🙈", T("mHide"), () => hideItem(id)],
+    null,
+    ["🗑", isTool ? T("mDelTool") : T("mDelSkill"), () => confirmDelete(id), "danger"],
+  ];
+  const m = $("#menu");
+  m.innerHTML = `<div class="mt">${esc(disp(id))}</div>` + items.map((x, i) => x ? `<button data-i="${i}" class="${x[3] || ""}"><span class="ic">${x[0]}</span>${esc(x[1])}</button>` : "<hr>").join("");
+  m.querySelectorAll("button").forEach(b => b.onclick = () => { closeMenu(); items[+b.dataset.i][2](); });
+  m.classList.add("show");
+  // 放在鼠标处，超出窗口就往回挪
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = Math.max(4, Math.min(e.clientX, innerWidth - w - 4)) + "px";
+  m.style.top = Math.max(4, Math.min(e.clientY, innerHeight - h - 4)) + "px";
+}
+document.addEventListener("mousedown", e => { if (!e.target.closest("#menu")) closeMenu(); });
+document.addEventListener("scroll", closeMenu, true);
+addEventListener("blur", closeMenu);
+
+// ===== 隐藏（只是不显示，记在本机；在设置里恢复）=====
+let hiddenSet = new Set();
+try { hiddenSet = new Set(JSON.parse(localStorage.getItem("hiddenItems") || "[]")); } catch (e) {}
+const saveHidden = () => { try { localStorage.setItem("hiddenItems", JSON.stringify([...hiddenSet])); } catch (e) {} };
+function hideItem(id){
+  hiddenSet.add(id); saveHidden();
+  bag = bag.filter(x => x !== id); try { localStorage.setItem("skillBag", JSON.stringify(bag)); } catch (e) {}
+  if (selected === id) { selected = null; $("#detail").classList.remove("show"); }
+  renderBag(); render(); toast(T("hiddenToast", disp(id)));
+}
+function renderHidden(){
+  const ids = [...hiddenSet].filter(id => byName[id]);
+  $("#hiddenList").innerHTML = ids.length
+    ? ids.map(id => `<div class="hiddenrow"><span style="flex:1">${esc(disp(id))}</span><button class="btn" data-un="${esc(id)}">${T("unhide")}</button></div>`).join("") +
+      `<button class="btn" id="unhideAll" style="margin-top:4px">${T("unhideAll")}</button>`
+    : `<p class="hint">${T("noHidden")}</p>`;
+  $("#hiddenList").querySelectorAll("[data-un]").forEach(b => b.onclick = () => { hiddenSet.delete(b.dataset.un); saveHidden(); renderHidden(); render(); });
+  const ua = $("#unhideAll"); if (ua) ua.onclick = () => { hiddenSet.clear(); saveHidden(); renderHidden(); render(); };
+}
+
+// ===== 删除（技能：移到回收站；链接只删链接；工具：只从列表移除）=====
+let pendingDelete = null;
+function confirmDelete(id){
+  const it = byName[id]; if (!it) return;
+  const isTool = it.kind === "tool";
+  pendingDelete = id;
+  $("#cfTitle").textContent = isTool ? T("cfDelTool", it.name) : T("cfDelSkill", it.name);
+  const norm = p => (p || "").toLowerCase().replace(/[\\/]+$/, "");
+  const shared = it.link ? all.filter(x => x.id !== id && x.link && norm(x.link) === norm(it.link)).length : 0;
+  $("#cfBody").innerHTML = isTool ? T("cfBodyTool", esc(it.path))
+    : (it.link
+        ? T("cfBodyLink", esc(it.path), esc(it.link)) +
+          `<label class="opt"><input type="radio" name="delmode" value="link" checked><span><b>${T("optLink")}</b><br><small>${T("optLinkSub")}</small></span></label>
+           <label class="opt"><input type="radio" name="delmode" value="both"><span><b>${T("optBoth")}</b><br><small>${T("optBothSub")}</small>${shared ? `<br><small class="warn">${T("sharedWarn", shared)}</small>` : ""}</span></label>`
+        : T("cfBodyDir", esc(it.path))) + `<p class="warn">${T("cfWarn")}</p>`;
+  $("#cfNo").textContent = T("cancel");
+  $("#cfYes").textContent = isTool ? T("cfYesTool") : T("cfYesSkill");
+  $("#cfBody").querySelectorAll('input[name="delmode"]').forEach(r => r.onchange = () => {
+    $("#cfYes").textContent = r.value === "both" && r.checked ? T("cfYesBoth") : T("cfYesSkill");
+  });
+  $("#confirm").classList.add("show");
+  $("#cfNo").focus();
+}
+$("#cfNo").onclick = () => { pendingDelete = null; $("#confirm").classList.remove("show"); };
+$("#confirm").onclick = e => { if (e.target.id === "confirm") $("#cfNo").click(); };
+$("#cfYes").onclick = async () => {
+  const id = pendingDelete; if (!id || !byName[id]) return;
+  const it = byName[id];
+  $("#cfYes").disabled = true;
+  try {
+    if (it.kind === "tool") {
+      const cur = (await api("/api/tools")).items || [];
+      const keep = cur.filter(t => !(t.name === it.name && (t.path || "").toLowerCase() === it.path.toLowerCase()));
+      const r = await api("/api/tools", {items: keep});
+      if (!r.ok) throw new Error(r.error || "");
+      toast(T("toolRemoved", it.name));
+    } else {
+      const mode = ($('#cfBody input[name="delmode"]:checked') || {}).value || "link";
+      const r = await api("/api/delete", {name: it.name, mode});
+      if (!r.ok) throw new Error(r.error || "");
+      toast(T("delDone", it.name, r.how));
+    }
+    used.delete(id); saveUsed();
+    if (selected === id) { selected = null; $("#detail").classList.remove("show"); }
+    await reloadData();
+  } catch (e) { toast(T("delFail", e.message)); }
+  $("#cfYes").disabled = false; pendingDelete = null;
+  $("#confirm").classList.remove("show");
+};
+
+// 启动：从本地小服务读技能清单
+async function boot(){
+  applyStatic();
+  if (location.protocol === "file:") {
+    $("#list").innerHTML = `<div class="nodata">${T("openWithStart")}</div>`;
+    return;
+  }
+  try { D = await api("/api/data"); }
+  catch (e) { $("#list").innerHTML = `<div class="nodata">${esc(T("loadFail", e.message))}</div>`; return; }
+  indexData();
+  curGroup = firstGroup();
+  bag = bag.filter(n => byName[n]);
+  renderBag(); render();
+}
+boot();
+</script>
+</body>
+</html>

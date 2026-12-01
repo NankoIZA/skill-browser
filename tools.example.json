@@ -1,0 +1,11 @@
+{
+ "_note": "Example only. You normally add tools in the window (⚙ Settings → Tools). To start from this file, copy it to tools.json and change the paths. Tools whose folder does not exist are hidden.",
+ "items": [
+  {"name": "ComfyUI", "path": "C:\\AI\\ComfyUI", "cat": "图像 AI 处理", "cat_en": "Image AI processing",
+   "zh": "ComfyUI：本地 AI 生图/生视频的节点工作流引擎", "en": "ComfyUI: node-based local engine for AI image and video generation.",
+   "skills": ["media-use"]},
+  {"name": "three.js", "path": "C:\\AI\\three.js", "cat": "动画与 3D 库", "cat_en": "Animation & 3D libraries",
+   "zh": "three.js：网页 3D 引擎，做 3D 场景、镜头运动、粒子", "en": "three.js: web 3D engine for 3D scenes, camera moves and particles.",
+   "skills": ["hyperframes-animation", "orbit-card"]}
+ ]
+}

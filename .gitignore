@@ -1,0 +1,10 @@
+# Local, per-user files (never commit)
+settings.json
+tools.json
+data.json
+removed-links.json
+*.tmp
+*.lnk
+__pycache__/
+release/
+release-test/

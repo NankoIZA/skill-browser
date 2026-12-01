@@ -1,0 +1,304 @@
+"""Skill Browser local helper / 技能速览本地小服务
+
+Only listens on 127.0.0.1. Security:
+- every /api call except /api/ping needs the per-session token (injected into index.html when it is served),
+- requests whose Host / Origin is not this local address are refused (blocks other web pages and DNS rebinding),
+- only the app's own files are served (no directory listing, no settings / tools files).
+Exits by itself when the window has not pinged for IDLE_EXIT seconds.
+
+Usage: python server.py [--port 17654]
+"""
+import hashlib, json, os, re, secrets, subprocess, sys, threading, time
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import build  # noqa: E402
+
+PORT = 17654
+if "--port" in sys.argv:
+    PORT = int(sys.argv[sys.argv.index("--port") + 1])
+IDLE_EXIT = 300
+TOKEN = secrets.token_urlsafe(24)
+APP_ID = hashlib.sha1(HERE.rstrip("\\/").lower().encode("utf-8")).hexdigest()[:12]
+ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
+STATIC = {"/": "index.html", "/index.html": "index.html"}
+SAMPLE_RE = re.compile(r"^/samples/[\w.\-]+\.(mp4|webm|gif|png|jpg)$")
+TYPES = {".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm",
+         ".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg"}
+last_ping = time.time()
+lock = threading.Lock()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    # ---------- helpers ----------
+    def _send(self, code, body=b"", ctype="text/plain; charset=utf-8", extra=None):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, obj, code=200):
+        self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+    def _body(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        if n > 1_000_000:
+            return {}
+        return json.loads(self.rfile.read(n).decode("utf-8") or "{}") if n else {}
+
+    def _guard(self, need_token):
+        """Refuse anything that does not come from our own window."""
+        if self.headers.get("Host", "") not in ALLOWED_HOSTS:
+            self._send(403, b"forbidden host")
+            return False
+        origin = self.headers.get("Origin")
+        if origin and origin not in ALLOWED_ORIGINS:
+            self._send(403, b"forbidden origin")
+            return False
+        if self.headers.get("Sec-Fetch-Site") == "cross-site":
+            self._send(403, b"forbidden")
+            return False
+        if need_token and not secrets.compare_digest(self.headers.get("X-SB-Token", ""), TOKEN):
+            self._send(403, b"bad token")
+            return False
+        return True
+
+    def _file(self, rel, inject=False):
+        p = os.path.join(HERE, *rel.split("/"))
+        if not os.path.isfile(p):
+            return self._send(404, b"not found")
+        data = open(p, "rb").read()
+        if inject:
+            data = data.replace(b"__SB_TOKEN__", TOKEN.encode("ascii"))
+        self._send(200, data, TYPES.get(os.path.splitext(p)[1].lower(), "application/octet-stream"),
+                   {"Content-Security-Policy": "frame-ancestors 'none'"} if inject else None)
+
+    # ---------- routes ----------
+    def do_GET(self):
+        global last_ping
+        path = self.path.split("?")[0]
+        if path == "/api/ping":
+            if not self._guard(False):
+                return
+            last_ping = time.time()
+            return self._json({"app": "skill-browser", "id": APP_ID})
+        if path.startswith("/api/"):
+            if not self._guard(True):
+                return
+            last_ping = time.time()
+            if path == "/api/data":
+                p = os.path.join(HERE, "data.json")
+                if not os.path.isfile(p):
+                    with lock:
+                        build.main()
+                return self._send(200, open(p, "rb").read(), "application/json; charset=utf-8")
+            if path == "/api/settings":
+                s = build.load_settings()
+                return self._json({"ok": True, "skillDirs": s["skillDirs"], "exists": [os.path.isdir(d) for d in s["skillDirs"]]})
+            if path == "/api/tools":
+                return self._json({"ok": True, "items": build.load_tools()})
+            return self._send(404, b"not found")
+        if not self._guard(False):
+            return
+        if path in STATIC:
+            return self._file(STATIC[path], inject=True)
+        if SAMPLE_RE.match(path):
+            return self._file(path.lstrip("/"))
+        return self._send(404, b"not found")
+
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_POST(self):
+        global last_ping
+        if not self._guard(True):
+            return
+        last_ping = time.time()
+        path = self.path.split("?")[0]
+        try:
+            if path == "/api/rebuild":
+                with lock:
+                    r = build.main()
+                return self._json({"ok": True, **r})
+            if path == "/api/settings":
+                dirs = [norm(d) for d in self._body().get("skillDirs", []) if isinstance(d, str) and d.strip()]
+                if not dirs:
+                    return self._json({"ok": False, "error": "至少填一个目录 / Add at least one folder"}, 400)
+                bad = [d for d in dirs if not os.path.isdir(d)]
+                if bad:
+                    return self._json({"ok": False, "error": "找不到目录 / Folder not found: " + "; ".join(bad)}, 400)
+                with lock:
+                    build.save_settings({"skillDirs": dirs})
+                    r = build.main()
+                return self._json({"ok": True, **r})
+            if path == "/api/tools":
+                items = []
+                for t in self._body().get("items", []):
+                    if not isinstance(t, dict) or not str(t.get("name", "")).strip():
+                        continue
+                    items.append({
+                        "name": str(t["name"]).strip()[:80],
+                        "path": norm(str(t.get("path", ""))),
+                        "cat": str(t.get("cat", "")).strip()[:60],
+                        "cat_en": str(t.get("cat_en", "")).strip()[:60],
+                        "zh": str(t.get("zh", "")).strip()[:300],
+                        "en": str(t.get("en", "")).strip()[:300],
+                        "skills": [str(s).strip() for s in t.get("skills", []) if str(s).strip()][:100],
+                    })
+                with lock:
+                    build.save_tools(items)
+                    r = build.main()
+                return self._json({"ok": True, **r})
+            if path == "/api/pickdir":
+                return self._json({"ok": True, "path": pick_dir(self._body().get("start") or "")})
+            if path == "/api/reveal":
+                p = known_path(self._body().get("path", ""))
+                if not p:
+                    return self._json({"ok": False, "error": "unknown path"}, 400)
+                subprocess.Popen(["explorer", "/select,", p])
+                return self._json({"ok": True})
+            if path == "/api/delete":
+                body = self._body()
+                name = str(body.get("name", ""))
+                both = body.get("mode") == "both"
+                with lock:
+                    target = deletable_skill(name)
+                    if not target:
+                        return self._json({"ok": False, "error": "找不到这个技能 / Skill not found"}, 400)
+                    how = remove_skill(target, both)
+                    r = build.main()
+                return self._json({"ok": True, "how": how, **r})
+        except Exception as e:  # tell the page instead of dying
+            return self._json({"ok": False, "error": str(e)}, 500)
+        return self._send(404, b"not found")
+
+
+def norm(p):
+    p = p.strip().strip('"')
+    return os.path.normpath(os.path.expandvars(os.path.expanduser(p))) if p else ""
+
+
+def pick_dir(start):
+    """Native folder picker, run in its own process so the server never blocks on Tk."""
+    code = ("import tkinter as t,tkinter.filedialog as f,sys;r=t.Tk();r.withdraw();r.attributes('-topmost',1);"
+            "p=f.askdirectory(title='Skill folder',initialdir=sys.argv[1] or None,parent=r);"
+            "sys.stdout.buffer.write((p or '').encode('utf-8'))")
+    exe = sys.executable
+    if exe.lower().endswith("pythonw.exe"):
+        exe = exe[:-len("pythonw.exe")] + "python.exe"
+    out = subprocess.run([exe, "-I", "-c", code, start], capture_output=True, timeout=600,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.decode("utf-8")
+    return os.path.normpath(out) if out else ""
+
+
+def _items():
+    try:
+        d = json.load(open(os.path.join(HERE, "data.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [it for g in d.get("groups", []) for c in g["categories"] for it in c["items"]]
+
+
+def known_path(p):
+    """Only paths that the window actually shows (skills and tools) may be opened."""
+    p = os.path.normcase(os.path.normpath(p or ""))
+    for it in _items():
+        if os.path.normcase(os.path.normpath(it.get("path", ""))) == p and os.path.exists(it["path"]):
+            return it["path"]
+    return None
+
+
+def deletable_skill(name):
+    """A skill folder found by the last scan, sitting directly inside one of the configured skill folders."""
+    roots = {os.path.normcase(os.path.normpath(r)) for r in build.load_settings()["skillDirs"]}
+    for it in _items():
+        if it.get("kind") == "tool" or it.get("name") != name:
+            continue
+        p = os.path.normpath(it["path"])
+        if os.path.normcase(os.path.dirname(p)) in roots and os.path.basename(p) == name and os.path.isdir(p):
+            return p
+    return None
+
+
+def unsafe_target_reason(target):
+    """Refuse to recycle a link target that does not look like a single skill folder."""
+    t = os.path.normcase(os.path.normpath(target))
+    home = os.path.normcase(os.path.expanduser("~"))
+    roots = {os.path.normcase(os.path.normpath(r)) for r in build.load_settings()["skillDirs"]}
+    if not os.path.isdir(target):
+        return "真正的文件夹不存在 / The real folder does not exist"
+    if not os.path.isfile(os.path.join(target, "SKILL.md")):
+        return "真正的文件夹里没有 SKILL.md，不像单个技能，已拒绝 / The real folder has no SKILL.md, refused"
+    drive, rest = os.path.splitdrive(t)
+    if len([x for x in rest.split(os.sep) if x]) < 2 or t == home or t in roots or t == os.path.normcase(HERE) \
+            or os.path.normcase(HERE).startswith(t + os.sep):
+        return "真正的文件夹位置太靠上层，已拒绝 / The real folder is too high up, refused"
+    return None
+
+
+def remove_skill(p, both=False):
+    """Links: remove only the link (default), or with both=True also send the real folder to the Recycle Bin.
+    Real folders: Recycle Bin."""
+    if build.is_link(p):
+        target = os.path.realpath(p)
+        if both:
+            why = unsafe_target_reason(target)
+            if why:
+                raise OSError(why)
+            recycle(target)  # real folder first (undoable); then the now-dangling link
+        os.rmdir(p)  # removes the link itself, never the target's content
+        log = os.path.join(HERE, "removed-links.json")
+        entries = build._read_json(log, [])
+        entries.append({"link": p, "target": target, "targetRecycled": bool(both), "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+        build._write_json(log, entries)
+        return "both" if both else "link"
+    recycle(p)
+    return "recycle"
+
+
+def recycle(p):
+    """Send a folder to the Windows Recycle Bin (undoable)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class SHFILEOPSTRUCTW(ctypes.Structure):
+        _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR),
+                    ("pTo", wintypes.LPCWSTR), ("fFlags", ctypes.c_ushort), ("fAnyOperationsAborted", wintypes.BOOL),
+                    ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+    FO_DELETE, FOF_SILENT, FOF_NOCONFIRMATION, FOF_ALLOWUNDO, FOF_NOERRORUI = 3, 0x4, 0x10, 0x40, 0x400
+    op = SHFILEOPSTRUCTW(None, FO_DELETE, os.path.abspath(p) + "\0", None,
+                         FOF_SILENT | FOF_NOCONFIRMATION | FOF_ALLOWUNDO | FOF_NOERRORUI, False, None, None)
+    rc = ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+    if rc != 0 or op.fAnyOperationsAborted or os.path.exists(p):
+        raise OSError(f"移到回收站失败 / Could not move to Recycle Bin (code {rc})")
+
+
+def watchdog(srv):
+    while True:
+        time.sleep(15)
+        if time.time() - last_ping > IDLE_EXIT:
+            srv.shutdown()
+            return
+
+
+def main():
+    # Listen first so the launcher sees us at once; the first scan happens on the first /api/data call.
+    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    threading.Thread(target=watchdog, args=(srv,), daemon=True).start()
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
