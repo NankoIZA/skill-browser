@@ -225,6 +225,45 @@ def merge_catalog(base, local):
     return {"groups": groups}
 
 
+# Keyword rules for filing new skills: (group, category, weight, keywords). Matched on the skill name + English description.
+AUTO_RULES = [
+    ("做视频", "片头标题模板（HyperFrames 现成块）", 3, ["title card", "headline", "logo reveal", "logo sting", "hyperframes block", "intro title", "opener"]),
+    ("做视频", "Remotion 工具", 3, ["remotion"]),
+    ("做视频", "HyperFrames 工具", 3, ["hyperframes"]),
+    ("做视频", "文字动效与字幕", 2, ["caption", "subtitle", "kinetic typography", "kinetic type", "lyric", "text animation", "karaoke"]),
+    ("做视频", "音效、配音与素材", 2, ["sound effect", "sfx", "audio", "voiceover", "voice-over", "voice", "music", "tts", "narration", "bgm", "stock footage", "b-roll"]),
+    ("做视频", "转场与镜头运动", 2, ["transition", "camera move", "camera", "zoom", "pan ", "keyframe", "seam", "cut "]),
+    ("做视频", "动画手感与原理", 2, ["animation", "animate", "motion", "easing", "spring", "gsap", "lottie", "framer motion"]),
+    ("做视频", "成片流程（从需求到出片）", 1, ["video", "explainer", "promo", "reel", "short-form", "film", "storyboard", "youtube", "tiktok", "render", "slideshow", "trailer"]),
+    ("设计", "视觉设计", 2, ["color", "colour", "palette", "typography", "font", "layout", "grid", "spacing", "icon", "illustration", "visual", "brand", "theme", "dark mode", "landing page", "website design"]),
+    ("设计", "交互设计", 2, ["interaction", "form", "navigation", "gesture", "onboarding", "loading state", "feedback", "component", "button", "modal", "ux", "ui "]),
+    ("设计", "用户研究", 2, ["user research", "interview", "persona", "survey", "usability", "journey map", "a/b", "experiment"]),
+    ("设计", "设计评审与审计", 2, ["critique", "audit", "heuristic", "accessibility", "wcag", "design review"]),
+    ("设计", "设计策略与协作", 1, ["design system", "stakeholder", "design brief", "strategy", "roadmap", "workshop"]),
+    ("其他", "编程开发", 1, ["code", "coding", "test", "bug", "debug", "refactor", "git", "api", "typescript", "javascript", "python", "deploy", "commit", "lint", "repository", "database", "sql"]),
+    ("其他", "写作、思考与规划", 1, ["write", "writing", "plan", "research", "spec", "document", "summar", "notes", "brainstorm", "essay", "article"]),
+    ("其他", "AI 协作", 1, ["agent", "subagent", "handoff", "skill", "mcp", "prompt", "claude", "codex"]),
+]
+FALLBACK = ("其他", "AI 协作")
+
+
+def auto_category(name, desc, groups):
+    """Return the category dict (inside `groups`) that best fits a new skill, by weighted keyword hits."""
+    text = " " + (name.replace("-", " ").replace("_", " ") + " " + (desc or "")).lower() + " "
+    best, best_score = None, 0
+    for g, c, w, words in AUTO_RULES:
+        score = sum(w * (2 if k in name.lower() else 1) for k in words if k in text)
+        if score > best_score:
+            best, best_score = (g, c), score
+    g_name, c_name = best or FALLBACK
+    for g in groups:
+        if g["group"] == g_name:
+            for c in g["categories"]:
+                if c["cat"] == c_name:
+                    return c
+    return None
+
+
 def is_link(p):
     """Symlink or Windows junction (directory link)."""
     return os.path.islink(p) or (hasattr(os.path, "isjunction") and os.path.isjunction(p))
@@ -260,7 +299,7 @@ def main():
 
     seen = set()
     groups = []
-    for g in catalog.get("groups", []):
+    for g in catalog.get("groups", []):  # keep empty categories for now: auto-classified skills may land in them
         cats = []
         for c in g["categories"]:
             items = []
@@ -270,10 +309,21 @@ def main():
                 seen.add(name)
                 items.append({"name": name, "zh": zh, "en": on_disk[name]["en"],
                               "path": on_disk[name]["path"], "link": on_disk[name]["link"], "sample": find_sample(name)})
-            if items:
-                cats.append({"cat": c["cat"], "cat_en": c.get("cat_en", c["cat"]), "items": items})
-        if cats:
-            groups.append({"group": g["group"], "group_en": g.get("group_en", g["group"]), "categories": cats})
+            cats.append({"cat": c["cat"], "cat_en": c.get("cat_en", c["cat"]), "items": items})
+        groups.append({"group": g["group"], "group_en": g.get("group_en", g["group"]), "categories": cats})
+
+    # New skills (not in any catalog): the program files them by keywords; the AI adds Chinese text later (AGENTS.md)
+    auto = []
+    for n in [x for x in on_disk if x not in seen]:
+        dest = auto_category(n, on_disk[n]["en"], groups)
+        if dest:
+            dest["items"].append({"name": n, "zh": "", "en": on_disk[n]["en"], "path": on_disk[n]["path"],
+                                  "link": on_disk[n]["link"], "sample": find_sample(n), "auto": True})
+            seen.add(n)
+            auto.append(n)
+    for g in groups:
+        g["categories"] = [c for c in g["categories"] if c["items"]]
+    groups = [g for g in groups if g["categories"]]
 
     # Tools group: tools whose folder exists, grouped by their category, placed after the video group
     tcats = {}
@@ -296,8 +346,10 @@ def main():
                 {"name": n, "zh": "", "en": on_disk[n]["en"], "path": on_disk[n]["path"], "link": on_disk[n]["link"],
                  "sample": find_sample(n)} for n in new]}]})
 
-    _write_json(DATA, {"total": len(on_disk), "dirs": dirs, "missing": missing, "groups": groups})
-    return {"total": len(on_disk), "classified": len(seen), "new": new, "missing": missing}
+    no_zh = sum(1 for g in groups if g.get("kind") != "tool" for c in g["categories"] for it in c["items"] if not it.get("zh"))
+    _write_json(DATA, {"total": len(on_disk), "dirs": dirs, "missing": missing, "groups": groups,
+                       "appDir": HERE, "noZh": no_zh, "auto": auto})
+    return {"total": len(on_disk), "classified": len(seen) - len(auto), "auto": auto, "new": new, "noZh": no_zh, "missing": missing}
 
 
 if __name__ == "__main__":

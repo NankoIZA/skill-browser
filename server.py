@@ -186,6 +186,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "unknown path"}, 400)
                 subprocess.Popen(["explorer", "/select,", p])
                 return self._json({"ok": True})
+            if path == "/api/classify":
+                b = self._body()
+                name = str(b.get("name", "")).strip()
+                group, cat = str(b.get("group", "")).strip()[:40], str(b.get("cat", "")).strip()[:60]
+                zh = str(b.get("zh", "")).strip()[:120]
+                if not name or not group or not cat:
+                    return self._json({"ok": False, "error": "缺少技能名或分类 / Missing skill or category"}, 400)
+                if not any(it.get("name") == name and it.get("kind") != "tool" for it in _items()):
+                    return self._json({"ok": False, "error": "找不到这个技能 / Skill not found"}, 400)
+                with lock:
+                    classify(name, group, str(b.get("group_en", "")).strip()[:40], cat, str(b.get("cat_en", "")).strip()[:60], zh)
+                    r = build.main()
+                return self._json({"ok": True, **r})
             if path == "/api/delete":
                 body = self._body()
                 name = str(body.get("name", ""))
@@ -249,6 +262,35 @@ def deletable_skill(name):
         if inside and pc not in roots and os.path.basename(p) == name and os.path.isfile(os.path.join(p, "SKILL.md")):
             return p
     return None
+
+
+LOCAL_CATALOG = os.path.join(HERE, "catalog.local.json")
+
+
+def classify(name, group, group_en, cat, cat_en, zh):
+    """Move one skill to group/cat (and set its Chinese line) in catalog.local.json — the user's own file."""
+    local = build._read_json(LOCAL_CATALOG, {"groups": []})
+    if not isinstance(local, dict) or not isinstance(local.get("groups"), list):
+        local = {"groups": []}
+    for g in local["groups"]:  # remove any earlier personal entry for this skill
+        for c in g.get("categories", []):
+            c["items"] = [it for it in c.get("items", []) if it and it[0] != name]
+        g["categories"] = [c for c in g.get("categories", []) if c.get("items")]
+    local["groups"] = [g for g in local["groups"] if g.get("categories")]
+    # English names: from the request, else from the shipped catalog, else the Chinese name
+    base = build._read_json(os.path.join(HERE, "catalog.json"), {"groups": []})
+    bg = next((g for g in base.get("groups", []) if g.get("group") == group), {})
+    bc = next((c for c in bg.get("categories", []) if c.get("cat") == cat), {})
+    g = next((x for x in local["groups"] if x.get("group") == group), None)
+    if g is None:
+        g = {"group": group, "group_en": group_en or bg.get("group_en") or group, "categories": []}
+        local["groups"].append(g)
+    c = next((x for x in g["categories"] if x.get("cat") == cat), None)
+    if c is None:
+        c = {"cat": cat, "cat_en": cat_en or bc.get("cat_en") or cat, "items": []}
+        g["categories"].append(c)
+    c["items"].append([name, zh])
+    build._write_json(LOCAL_CATALOG, local)
 
 
 # ---------- window state (list, ticks, folds, order, language…) kept in a file, so it survives port changes ----------

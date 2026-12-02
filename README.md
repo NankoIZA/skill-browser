@@ -23,7 +23,8 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 - **本次清单**：点卡片右上角 + 收集多个技能，用“⇢ 拖全部”一次拖进去。
 - **已用勾选**：卡片右下角打勾，记录这个工程用了哪些技能；顶部“✓ 已用”一键筛出。
 - **AI 视频工具（非技能）**：在设置里把 ComfyUI、three.js 这类程序或源码文件夹加进来，并标注能搭配哪些技能。
-- **右键菜单**：查看详情、复制拖入文字、加入清单、标记已用、打开所在文件夹、隐藏（可在设置里恢复）、删除。
+- **自动归类**：新技能按关键词自动放进最相近的分类；中文说明可以一键交给你的 AI 补。
+- **右键菜单**：查看详情、复制拖入文字、加入清单、标记已用、**改分类 / 说明**、打开所在文件夹、隐藏（可在设置里恢复）、删除。
   - 删除普通技能文件夹：移到回收站，可还原。
   - 删除“链接”技能：可选“只删除链接”（推荐，真正的文件夹保留）或“连同真正的文件夹一起删除”（真正的文件夹进回收站）。
   - 删除工具：只从列表移除，不动电脑上的文件。
@@ -35,6 +36,7 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 2. 下载本仓库（绿色 **Code → Download ZIP**），解压到任意文件夹。
 3. 双击 **`start.bat`** 打开。想要桌面图标，双击 **`create-shortcut.bat`**。
 4. 第一次打开后点右上角 **⚙**，确认或选择你的技能文件夹（默认会自动找 `C:\Users\你的用户名\.claude\skills`、`.codex\skills`、`.agents\skills`）。
+5. **分类**：程序会把你的技能自动归进“做视频 / 设计 / 其他”等分类。作者已整理过的技能自带中文说明，其余新技能先按关键词放进最相近的分类，卡片上标着“自动归类”。首次安装后，以及以后扫描到新技能时，窗口顶部会提示“有 N 个技能还没有中文说明”。点 **复制给 AI 的整理指令**，粘贴给你的 AI，它会按 `AGENTS.md` 补上中文说明并确认分类。单个技能也可以**右键 → 改分类 / 说明…**手动调整。
 
 需要 Windows 10/11，以及 Edge 或 Chrome（都没有时用默认浏览器打开）。
 
@@ -81,7 +83,8 @@ When you make videos or designs with AI agents such as Claude Code or Codex, ski
 - **List**: click + on cards to collect several, then "⇢ Drag all" at once.
 - **Used ticks**: mark which skills a project used; "✓ Used" filters them.
 - **AI video tools (not skills)**: add programs or source folders such as ComfyUI or three.js in Settings, with the skills that pair with each.
-- **Right-click menu**: details, copy drop text, add to list, mark used, show in folder, hide (restore in Settings), delete.
+- **Auto categories**: new skills are filed by keywords into the closest category; hand the Chinese descriptions to your AI with one click.
+- **Right-click menu**: details, copy drop text, add to list, mark used, **change category / description**, show in folder, hide (restore in Settings), delete.
   - Plain skill folders go to the Recycle Bin.
   - Linked skills: delete the link only (recommended) or the link and the real folder (Recycle Bin).
   - Tools are only removed from the list, never deleted from disk.
@@ -93,6 +96,7 @@ When you make videos or designs with AI agents such as Claude Code or Codex, ski
 2. Download this repository (**Code → Download ZIP**) and unzip it anywhere.
 3. Double-click **`start.bat`**. For a desktop icon, double-click **`create-shortcut.bat`**.
 4. On first run click **⚙** and check your skill folder(s). By default it looks in `C:\Users\<you>\.claude\skills`, `.codex\skills` and `.agents\skills`.
+5. **Categories**: skills the author already sorted come with categories and Chinese descriptions; any other skill is filed into the closest category by keywords (marked "auto"). After the first install — and whenever new skills are found — a bar at the top says how many skills still lack a Chinese description; click **Copy the instruction for your AI** and paste it to your AI, which fills them in following `AGENTS.md`. You can also **right-click a skill → Change category / description…**.
 
 Needs Windows 10/11 and Edge or Chrome (otherwise your default browser is used).
 

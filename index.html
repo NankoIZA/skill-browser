@@ -160,6 +160,20 @@ main{flex:1;display:flex;min-height:0}
 #confirm .opt small{color:var(--muted)}
 #confirm .opt small.warn{color:#b5541f}
 #confirm .btn.danger{background:#d64545;border-color:#d64545;color:#fff}
+#clsBox{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+#clsBox.show{display:flex}
+#clsBox .sheet{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:460px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#clsBox h3{margin:0 0 12px;font-size:16px;font-family:Consolas,monospace}
+#clsBox .lab{font-weight:600;font-size:13px;margin:10px 0 5px}
+#clsBox .row{display:flex;gap:8px}
+#clsBox select,#clsBox input{flex:1;min-width:0;font:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--bg);color:var(--ink);outline:none}
+#clsBox input:focus,#clsBox select:focus{border-color:var(--accent)}
+#clsBox input[hidden]{display:none}
+#clsBox .hint{font-size:12px;color:var(--muted);margin:8px 0 0}
+.card .autotag{display:inline-block;font:600 10.5px system-ui,sans-serif;color:var(--muted);background:var(--chip);border:1px dashed var(--line);border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:1px}
+.aibar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent-soft);border:1px solid var(--accent);border-radius:10px;padding:8px 12px;margin:8px 0 2px;font-size:13px}
+.aibar button{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:8px;padding:4px 10px;font-size:12.5px}
+.aibar .x{background:none;color:var(--muted);border:none;margin-left:auto;font-size:16px;padding:0 4px}
 .hiddenrow{display:flex;align-items:center;gap:8px;font:12.5px Consolas,monospace;padding:3px 0}
 .hiddenrow button{font-family:system-ui,sans-serif}
 #down{position:fixed;top:0;left:0;right:0;background:#d64545;color:#fff;font-size:13px;padding:8px 16px;text-align:center;display:none;z-index:40}
@@ -244,6 +258,18 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 <div id="toast"></div>
 <div id="down" data-t="down"></div>
 <div id="menu"></div>
+<div id="clsBox"><div class="sheet">
+  <h3 id="clsTitle"></h3>
+  <div class="lab" data-t="clsGroup"></div>
+  <div class="row"><select id="clsGroup"></select><input id="clsGroupNew" placeholder=""></div>
+  <div class="lab" data-t="clsCat"></div>
+  <div class="row"><select id="clsCat"></select><input id="clsCatNew" placeholder=""></div>
+  <div class="lab" data-t="clsZh"></div>
+  <input id="clsZh" maxlength="120" style="width:100%">
+  <p class="hint" data-t="clsHint"></p>
+  <div id="clsErr" style="color:#d64545;font-size:12.5px;min-height:1em"></div>
+  <div class="btns" style="justify-content:flex-end;margin-top:8px"><button class="btn" id="clsNo"></button><button class="btn primary" id="clsYes"></button></div>
+</div></div>
 <div id="confirm"><div class="sheet"><h3 id="cfTitle"></h3><div id="cfBody"></div>
   <div class="btns" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="cfNo"></button><button class="btn danger" id="cfYes"></button></div></div></div>
 
@@ -281,6 +307,12 @@ const I18N = {
     addTool: "＋ 添加一个工具", saveTools: "保存工具", toolsSaved: "工具已保存", noTools: "还没有添加工具。",
     down: "后台服务已停止（窗口闲置太久或被关闭），请关掉这个窗口后重新打开。", authFail: "口令无效，请关掉窗口后重新打开",
     openWithStart: "请双击文件夹里的 start.bat 打开，不能直接打开这个网页文件。", loadFail: m => "读取技能清单失败：" + m,
+    mClassify: "改分类 / 说明…", clsTitle: n => `改分类：${n}`, clsGroup: "分组", clsCat: "小分类", clsZh: "中文说明（一句话）",
+    clsNewGroup: "＋ 新建分组…", clsNewCat: "＋ 新建小分类…", clsNewGroupPh: "新分组名称", clsNewCatPh: "新小分类名称",
+    clsHint: "改动保存在你自己的 catalog.local.json，更新程序不会被覆盖。", save: "保存", clsSaved: n => `已把 ${n} 改好分类`,
+    clsNeed: "请选择或填写分组和小分类", autoTag: "自动归类",
+    aiBar: n => `有 ${n} 个技能还没有中文说明（新技能已按关键词先放进相近分类）。`, aiCopy: "复制给 AI 的整理指令",
+    aiPrompt: d => `请读 ${d}\\AGENTS.md，按“任务 B”为技能速览里没有中文说明的技能写中文说明并确认分类（写进 catalog.local.json），完成后运行 python build.py。`,
     mDetail: "查看详情", mCopy: "复制拖入文字", mBagAdd: "加入本次清单", mBagDel: "移出本次清单", mUsedOn: "标记为已用", mUsedOff: "取消“已用”",
     mReveal: "打开所在文件夹", mHide: "隐藏（可在设置里恢复）", mDelSkill: "删除…", mDelTool: "从工具列表移除…",
     hidden: n => `已隐藏 ${n}`, hiddenLab: "已隐藏的项目", noHidden: "没有隐藏的项目。", unhide: "恢复", unhideAll: "全部恢复",
@@ -326,6 +358,12 @@ const I18N = {
     addTool: "+ Add a tool", saveTools: "Save tools", toolsSaved: "Tools saved", noTools: "No tools added yet.",
     down: "The background helper has stopped (idle too long or closed). Close this window and open it again.", authFail: "Session expired — close the window and open it again",
     openWithStart: "Open it by double-clicking start.bat in the folder — this page cannot be opened directly.", loadFail: m => "Could not load the skill list: " + m,
+    mClassify: "Change category / description…", clsTitle: n => `Category: ${n}`, clsGroup: "Group", clsCat: "Category", clsZh: "Chinese one-liner",
+    clsNewGroup: "+ New group…", clsNewCat: "+ New category…", clsNewGroupPh: "New group name", clsNewCatPh: "New category name",
+    clsHint: "Saved to your own catalog.local.json — updates never overwrite it.", save: "Save", clsSaved: n => `Moved ${n}`,
+    clsNeed: "Pick or type a group and a category", autoTag: "auto",
+    aiBar: n => `${n} skills have no Chinese description yet (new ones were filed by keywords).`, aiCopy: "Copy the instruction for your AI",
+    aiPrompt: d => `Please read ${d}\\AGENTS.md and do "Task B": write Chinese one-liners and confirm categories for the Skill Browser skills that have none (into catalog.local.json), then run python build.py.`,
     mDetail: "Details", mCopy: "Copy drop text", mBagAdd: "Add to list", mBagDel: "Remove from list", mUsedOn: "Mark as used", mUsedOff: "Unmark as used",
     mReveal: "Show in folder", mHide: "Hide (restore in Settings)", mDelSkill: "Delete…", mDelTool: "Remove from tools…",
     hidden: n => `${n} hidden`, hiddenLab: "Hidden items", noHidden: "Nothing hidden.", unhide: "Restore", unhideAll: "Restore all",
@@ -541,6 +579,10 @@ function render(){
   const onlyUsed = !q && curGroup === "@used";
   const groups = sortedGroups().filter(g => q || curGroup === "*" || onlyUsed || g.group === curGroup);
   let html = "", shown = 0;
+  // hint: skills without a Chinese line → copy an instruction for the user's AI (AGENTS.md task B)
+  if (!q && !onlyUsed && D.noZh > 0 && !aiBarClosed) {
+    html += `<div class="aibar">${esc(T("aiBar", D.noZh))}<button id="aiCopy">${T("aiCopy")}</button><button class="x" id="aiX">×</button></div>`;
+  }
   if (onlyUsed) {
     html += `<div class="usedbar">${T("usedBar", used.size)}<button id="clearUsed">${T("clearUsed")}</button></div>`;
   } else if (!q) {
@@ -557,7 +599,7 @@ function render(){
     const pre = (q || curGroup === "*" || onlyUsed) ? `${esc(gName(g))} · ` : "";
     html += `<div class="cat${isFold ? " fold" : ""}" data-k="${esc(key)}" style="--gc:${GC[g.group] || "var(--accent)"}"><h2 title="${isFold ? T("clickOpen") : T("clickFold")}">${pre}${esc(cName(c))} <small>${items.length}</small><span class="dash"></span><span class="arr">▼</span></h2><div class="grid">` +
       items.map(it => `<div class="card${it.id === selected ? " sel" : ""}${bag.includes(it.id) ? " inbag" : ""}${used.has(it.id) ? " used" : ""}${it.sample ? " hasvid" : ""}" draggable="true" data-n="${esc(it.id)}" title="${T("cardTip")}">
-        <div class="nm">${it.kind === "tool" ? `<span class="tag">${T("toolTag")}</span>` : ""}${hl(it.name, q)}</div><div class="zh">${hl(short(it), q)}</div>
+        <div class="nm">${it.kind === "tool" ? `<span class="tag">${T("toolTag")}</span>` : ""}${hl(it.name, q)}${it.auto ? `<span class="autotag">${T("autoTag")}</span>` : ""}</div><div class="zh">${hl(short(it), q)}</div>
         ${it.kind === "tool" ? `<div class="rel">${(it.skills || []).length ? T("relCount", it.skills.length) : T("relNone")}</div>` : ""}
         <button class="add" title="${T("addTip")}">${bag.includes(it.id) ? "✓" : "+"}</button>${it.sample ? `<span class="vid">${T("sample")}</span>` : ""}
         <button class="chk" title="${used.has(it.id) ? T("chkOn") : T("chkOff")}">✓</button></div>`).join("") +
@@ -568,6 +610,8 @@ function render(){
     : html || `<div class="none">${esc(T("noneFound", q))}</div>`;
   const gs = $("#goSet"); if (gs) gs.onclick = openSettings;
   $("#count").textContent = q ? T("found", shown) : T("total", D.total);
+  const ac = $("#aiCopy"); if (ac) ac.onclick = () => copy(T("aiPrompt", D.appDir || "."));
+  const ax = $("#aiX"); if (ax) ax.onclick = () => { aiBarClosed = true; render(); };
   const cu = $("#clearUsed");
   if (cu) cu.onclick = () => { used.clear(); saveUsed(); curGroup = firstGroup(); render(); toast(T("clearedUsed")); };
   $("#list").querySelectorAll(".cat h2").forEach(h => h.onclick = () => {
@@ -787,6 +831,7 @@ $("#q").addEventListener("input", render);
 document.addEventListener("keydown", e => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$("#settings").classList.contains("show")) { e.preventDefault(); $("#q").focus(); }
   if (e.key === "Escape" && $("#menu").classList.contains("show")) { closeMenu(); return; }
+  if (e.key === "Escape" && $("#clsBox").classList.contains("show")) { $("#clsBox").classList.remove("show"); return; }
   if (e.key === "Escape" && $("#confirm").classList.contains("show")) { $("#cfNo").click(); return; }
   if (e.key === "Escape" && $("#settings").classList.contains("show")) { $("#settings").classList.remove("show"); return; }
   if (e.key === "Escape") { if ($("#q").value) { $("#q").value = ""; render(); } else { selected = null; $("#detail").classList.remove("show"); render(); } }
@@ -801,6 +846,7 @@ function openMenu(e, id){
     ["⧉", T("mCopy"), () => copy(textFor([id]))],
     [bag.includes(id) ? "−" : "+", bag.includes(id) ? T("mBagDel") : T("mBagAdd"), () => toggleBag(id)],
     ["✓", used.has(id) ? T("mUsedOff") : T("mUsedOn"), () => toggleUsed(id)],
+    ...(isTool ? [] : [["🏷", T("mClassify"), () => openClassify(id)]]),
     null,
     ["📂", T("mReveal"), () => api("/api/reveal", {path: it.path}).catch(() => toast(T("revealFail")))],
     ["🙈", T("mHide"), () => hideItem(id)],
@@ -819,6 +865,52 @@ function openMenu(e, id){
 document.addEventListener("mousedown", e => { if (!e.target.closest("#menu")) closeMenu(); });
 document.addEventListener("scroll", closeMenu, true);
 addEventListener("blur", closeMenu);
+
+// ===== 改分类 / 说明（写进 catalog.local.json）=====
+let aiBarClosed = false, clsId = null;
+const NEW = "__new__";
+function clsGroups(){ return D.groups.filter(g => g.kind !== "tool" && g.group !== "新技能·待整理"); }
+function fillClsCats(keepCat){
+  const gv = $("#clsGroup").value;
+  const g = clsGroups().find(x => x.group === gv);
+  const cats = g ? g.categories.map(c => c.cat) : [];
+  $("#clsCat").innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(lang === "en" ? (g.categories.find(x => x.cat === c).cat_en || c) : c)}</option>`).join("") + `<option value="${NEW}">${T("clsNewCat")}</option>`;
+  $("#clsCat").value = keepCat && cats.includes(keepCat) ? keepCat : (cats[0] || NEW);
+  $("#clsGroupNew").hidden = gv !== NEW; $("#clsCatNew").hidden = $("#clsCat").value !== NEW;
+}
+function openClassify(id){
+  const it = byName[id]; if (!it || it.kind === "tool") return;
+  clsId = id;
+  $("#clsTitle").textContent = T("clsTitle", it.name);
+  $("#clsGroup").innerHTML = clsGroups().map(g => `<option value="${esc(g.group)}">${esc(gName(g))}</option>`).join("") + `<option value="${NEW}">${T("clsNewGroup")}</option>`;
+  const inGroup = clsGroups().some(g => g.group === it.group);
+  $("#clsGroup").value = inGroup ? it.group : (clsGroups()[0] || {group: NEW}).group;
+  fillClsCats(inGroup ? it.cat : null);
+  $("#clsGroupNew").value = ""; $("#clsCatNew").value = ""; $("#clsGroupNew").placeholder = T("clsNewGroupPh"); $("#clsCatNew").placeholder = T("clsNewCatPh");
+  $("#clsZh").value = it.zh || ""; $("#clsErr").textContent = "";
+  $("#clsNo").textContent = T("cancel"); $("#clsYes").textContent = T("save");
+  $("#clsBox").classList.add("show");
+  $("#clsZh").focus();
+}
+$("#clsGroup").onchange = () => fillClsCats();
+$("#clsCat").onchange = () => { $("#clsCatNew").hidden = $("#clsCat").value !== NEW; };
+$("#clsNo").onclick = () => $("#clsBox").classList.remove("show");
+$("#clsBox").onclick = e => { if (e.target.id === "clsBox") $("#clsBox").classList.remove("show"); };
+$("#clsYes").onclick = async () => {
+  const it = byName[clsId]; if (!it) return;
+  const group = $("#clsGroup").value === NEW ? $("#clsGroupNew").value.trim() : $("#clsGroup").value;
+  const cat = $("#clsCat").value === NEW ? $("#clsCatNew").value.trim() : $("#clsCat").value;
+  if (!group || !cat) { $("#clsErr").textContent = T("clsNeed"); return; }
+  $("#clsYes").disabled = true;
+  try {
+    const r = await api("/api/classify", {name: it.name, group, cat, zh: $("#clsZh").value.trim()});
+    if (!r.ok) throw new Error(r.error || "");
+    $("#clsBox").classList.remove("show");
+    await reloadData();
+    toast(T("clsSaved", it.name));
+  } catch (e) { $("#clsErr").textContent = e.message; }
+  $("#clsYes").disabled = false;
+};
 
 // ===== 隐藏（只是不显示，记在本机；在设置里恢复）=====
 let hiddenSet = new Set();
