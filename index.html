@@ -208,6 +208,11 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
     <p class="hint" data-t="dirHint" data-html="1"></p>
     <div id="dirList"></div>
     <button class="btn" id="addDir" data-t="addDir"></button>
+    <div style="margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px">
+      <span data-t="depthLab"></span>
+      <select id="depth" style="font:inherit;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--bg);color:var(--ink)"></select>
+    </div>
+    <p class="hint" data-t="depthHint" style="margin-top:4px"></p>
     <div id="setErr"></div>
     <div class="btns" style="margin-top:12px;justify-content:flex-end">
       <button class="btn primary" id="setSave" data-t="saveRefresh"></button>
@@ -269,6 +274,8 @@ const I18N = {
     toolShort: (n, p) => `【工具:${n}｜${p}】`, toolLong: (n, d, p) => `本次视频使用工具：${n}（${d}；位置 ${p}）`, toolItem: (i, n, d, p) => `${i}. 工具 ${n}（${d}；位置 ${p}）`,
     toolTag: "工具", relCount: n => `🔗 可搭配 ${n} 个技能`, relTitle: n => `可搭配的技能 ${n} 个（点击查看，可直接拖进对话框）`, relNone: "暂无对应技能",
     usedBy: "用到它的工具", back: n => `← 返回 ${n}`,
+    depthLab: "扫描深度", depthOpts: ["只看下一层（默认）", "往下 3 层", "往下 6 层（Claude 插件目录用）"],
+    depthHint: "技能藏在更深的子文件夹里（比如 .claude\\plugins）时调大；找到技能文件夹后不会再往里找。",
     toolsLab: "工具（非技能）", toolsHint: "不是技能、但做视频会用到的程序或源码文件夹（比如 ComfyUI、three.js）。加进来后会出现在“AI 视频工具（非技能）”分组，拖进对话框时会带上它的位置。",
     toolName: "名称", toolCat: "分类（可空）", toolPath: "文件夹位置", toolDesc: "一句话说明", toolSkills: "可搭配的技能名，用逗号分开（可空）",
     addTool: "＋ 添加一个工具", saveTools: "保存工具", toolsSaved: "工具已保存", noTools: "还没有添加工具。",
@@ -312,6 +319,8 @@ const I18N = {
     toolShort: (n, p) => `[Tool: ${n} | ${p}]`, toolLong: (n, d, p) => `Use this tool for this video: ${n} (${d}; at ${p})`, toolItem: (i, n, d, p) => `${i}. Tool ${n} (${d}; at ${p})`,
     toolTag: "TOOL", relCount: n => `🔗 Works with ${n} skills`, relTitle: n => `Works with ${n} skills (click to view, or drag into the chat)`, relNone: "No matching skills yet",
     usedBy: "Tools that use it", back: n => `← Back to ${n}`,
+    depthLab: "Scan depth", depthOpts: ["Direct sub-folders only (default)", "Up to 3 levels", "Up to 6 levels (for Claude plugin folders)"],
+    depthHint: "Raise it when skills sit deeper (e.g. .claude\\plugins). Search stops at each skill folder.",
     toolsLab: "Tools (not skills)", toolsHint: "Programs or source folders you use for video work that are not skills (e.g. ComfyUI, three.js). They appear in the \"AI video tools\" group, and dragging one into the chat includes its location.",
     toolName: "Name", toolCat: "Category (optional)", toolPath: "Folder", toolDesc: "One-line description", toolSkills: "Skills that work with it, comma-separated (optional)",
     addTool: "+ Add a tool", saveTools: "Save tools", toolsSaved: "Tools saved", noTools: "No tools added yet.",
@@ -332,8 +341,49 @@ const I18N = {
     delDone: (n, how) => how === "link" ? `Removed the link to ${n} (folder kept)` : how === "both" ? `Removed ${n}'s link and moved its real folder to the Recycle Bin` : `Moved ${n} to the Recycle Bin`, delFail: m => "Delete failed: " + m, toolRemoved: n => `Removed tool ${n}`,
   }
 };
+// ===== 窗口状态（清单、已用、折叠、隐藏、顺序、语言、格式）=====
+// 主存放在程序文件夹的 ui-state.json（由本地小服务读写，换端口也不丢）；浏览器 localStorage 只做缓存。
+const STATE_KEYS = ["skillBag", "usedSkills", "folded", "hiddenItems", "groupOrder", "lang", "dropFmt"];
+const LS = {
+  get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch (e) {} },
+};
+let statePending = {}, stateTimer = null, stateReady = false;
+function persist(k, v){
+  LS.set(k, v);
+  if (location.protocol === "file:") return;
+  statePending[k] = v;
+  clearTimeout(stateTimer);
+  stateTimer = setTimeout(flushState, 300);
+}
+function flushState(){
+  if (!stateReady) { stateTimer = setTimeout(flushState, 300); return; }
+  const set = statePending; statePending = {};
+  if (Object.keys(set).length) api("/api/state", {set}).catch(() => { Object.assign(statePending, set); });
+}
+/** boot: load ui-state.json; first run of this version migrates what the browser had */
+async function syncState(){
+  let server = {};
+  try { server = (await api("/api/state")).state || {}; } catch (e) { stateReady = true; return; }
+  if (Object.keys(server).length === 0) {
+    const set = {};
+    STATE_KEYS.forEach(k => { const v = LS.get(k); if (v !== null) set[k] = v; });
+    if (Object.keys(set).length) { try { await api("/api/state", {set}); } catch (e) {} }
+  } else {
+    STATE_KEYS.forEach(k => { if (typeof server[k] === "string") LS.set(k, server[k]); });
+  }
+  stateReady = true;
+}
+function reloadStateVars(){
+  const J = (k, d) => { try { return JSON.parse(LS.get(k) || d); } catch (e) { return JSON.parse(d); } };
+  lang = LS.get("lang") || lang;
+  if (lang !== "zh" && lang !== "en") lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  folded = new Set(J("folded", "[]")); used = new Set(J("usedSkills", "[]")); hiddenSet = new Set(J("hiddenItems", "[]"));
+  groupOrder = J("groupOrder", "[]"); bag = J("skillBag", "[]"); fmt = LS.get("dropFmt") || "short";
+}
+
 let lang = null;
-try { lang = localStorage.getItem("lang"); } catch (e) {}
+try { lang = LS.get("lang"); } catch (e) {}
 if (lang !== "zh" && lang !== "en") lang = /^zh/i.test(navigator.language || "") ? "zh" : "en";
 const T = (k, ...a) => { const v = I18N[lang][k]; return typeof v === "function" ? v(...a) : v; };
 
@@ -371,15 +421,15 @@ const short = it => lang === "en" ? (enShort(it) || it.zh) : (it.zh || it.en.sli
 
 // 收起的小分类、已用勾选（记住状态）
 let folded = new Set(), used = new Set();
-try { folded = new Set(JSON.parse(localStorage.getItem("folded") || "[]")); } catch (e) {}
-try { used = new Set(JSON.parse(localStorage.getItem("usedSkills") || "[]")); } catch (e) {}
-const saveFolded = () => { try { localStorage.setItem("folded", JSON.stringify([...folded])); } catch (e) {} };
-const saveUsed = () => { try { localStorage.setItem("usedSkills", JSON.stringify([...used])); } catch (e) {} };
+try { folded = new Set(JSON.parse(LS.get("folded") || "[]")); } catch (e) {}
+try { used = new Set(JSON.parse(LS.get("usedSkills") || "[]")); } catch (e) {}
+const saveFolded = () => { try { persist("folded", JSON.stringify([...folded])); } catch (e) {} };
+const saveUsed = () => { try { persist("usedSkills", JSON.stringify([...used])); } catch (e) {} };
 function toggleUsed(n){ used.has(n) ? used.delete(n) : used.add(n); saveUsed(); render(); }
 
 // 顶部分组的顺序（可拖拽调整，记住）；没排过的分组保持原来的相对位置
 let groupOrder = [];
-try { groupOrder = JSON.parse(localStorage.getItem("groupOrder") || "[]"); } catch (e) {}
+try { groupOrder = JSON.parse(LS.get("groupOrder") || "[]"); } catch (e) {}
 function sortedGroups(){
   const rank = g => { const i = groupOrder.indexOf(g.group); return i < 0 ? 1000 + D.groups.indexOf(g) : i; };
   return [...D.groups].sort((a, b) => rank(a) - rank(b));
@@ -388,14 +438,14 @@ const firstGroup = () => { const s = sortedGroups(); return s.length ? s[0].grou
 let curGroup = firstGroup();
 let selected = null;
 let bag = [];
-try { bag = JSON.parse(localStorage.getItem("skillBag") || "[]"); } catch (e) {}
+try { bag = JSON.parse(LS.get("skillBag") || "[]"); } catch (e) {}
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 // 拖进对话框 / 复制时的文字
 let fmt = "short";
-try { fmt = localStorage.getItem("dropFmt") || "short"; } catch (e) {}
+try { fmt = LS.get("dropFmt") || "short"; } catch (e) {}
 function textFor(names){
   const items = names.map(n => byName[n]).filter(Boolean);
   const isT = it => it.kind === "tool";
@@ -478,7 +528,7 @@ function renderNav(){
       let at = order.indexOf(b.dataset.g) + (b.classList.contains("dropR") ? 1 : 0);
       order.splice(at, 0, dragKey);
       groupOrder = order;
-      try { localStorage.setItem("groupOrder", JSON.stringify(groupOrder)); } catch (e2) {}
+      try { persist("groupOrder", JSON.stringify(groupOrder)); } catch (e2) {}
       dragKey = null; render();
     });
   });
@@ -586,7 +636,7 @@ function openDetail(n, from){
 function toggleBag(n){
   const adding = !bag.includes(n);
   bag = adding ? [...bag, n] : bag.filter(x => x !== n);
-  try { localStorage.setItem("skillBag", JSON.stringify(bag)); } catch (e) {}
+  try { persist("skillBag", JSON.stringify(bag)); } catch (e) {}
   // 右上角 + 和右下角“已用”勾同步
   adding ? used.add(n) : used.delete(n);
   saveUsed();
@@ -604,7 +654,7 @@ $("#bagCopy").onclick = () => bag.length && copy(textFor(bag));
 function renderFmt(){ $("#fmt").textContent = fmt === "short" ? T("fmtShort") : T("fmtLong"); }
 $("#fmt").onclick = () => {
   fmt = fmt === "short" ? "long" : "short";
-  try { localStorage.setItem("dropFmt", fmt); } catch (e) {}
+  try { persist("dropFmt", fmt); } catch (e) {}
   renderFmt(); toast(fmt === "short" ? T("fmtToastShort") : T("fmtToastLong"));
 };
 
@@ -633,8 +683,11 @@ async function reloadData(){
 }
 
 // ⚙ 设置：语言、技能目录（可以多个，同名技能以靠前的目录为准）
-let dirRows = [];
+let dirRows = [], scanDepth = 1;
 function renderSettings(){
+  const DV = [1, 3, 6];
+  $("#depth").innerHTML = T("depthOpts").map((t, i) => `<option value="${DV[i]}" ${DV[i] === (DV.includes(scanDepth) ? scanDepth : 1) ? "selected" : ""}>${esc(t)}</option>`).join("");
+  $("#depth").onchange = () => { scanDepth = +$("#depth").value; };
   $("#dirList").innerHTML = dirRows.map((d, i) => `<div class="dirrow">
       <input value="${esc(d)}" data-i="${i}" placeholder="${esc(T("dirPh"))}" spellcheck="false">
       <button class="btn" data-pick="${i}">${T("browse")}</button>
@@ -653,7 +706,7 @@ function renderSettings(){
 async function openSettings(){
   $("#setErr").textContent = "";
   $("#toolErr").textContent = "";
-  try { dirRows = (await api("/api/settings")).skillDirs; } catch (e) { dirRows = D.dirs || [""]; }
+  try { const s = await api("/api/settings"); dirRows = s.skillDirs; scanDepth = s.scanDepth || 1; } catch (e) { dirRows = D.dirs || [""]; }
   if (!dirRows.length) dirRows = [""];
   try { toolRows = (await api("/api/tools")).items || []; } catch (e) { toolRows = []; }
   renderSettings(); renderTools(); renderHidden();
@@ -666,7 +719,7 @@ $("#addDir").onclick = () => { dirRows.push(""); renderSettings(); $("#dirList")
 $("#setSave").onclick = async () => {
   const b = $("#setSave"); b.disabled = true; b.textContent = T("saving"); $("#setErr").textContent = "";
   try {
-    const r = await api("/api/settings", {skillDirs: dirRows});
+    const r = await api("/api/settings", {skillDirs: dirRows, scanDepth: +$("#depth").value || 1});
     if (!r.ok) throw new Error(r.error || T("saveFail"));
     await reloadData();
     $("#settings").classList.remove("show");
@@ -719,7 +772,7 @@ $("#saveTools").onclick = async () => {
 // 语言切换：立即生效并记住
 document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
   lang = b.dataset.l;
-  try { localStorage.setItem("lang", lang); } catch (e) {}
+  try { persist("lang", lang); } catch (e) {}
   applyStatic(); renderSettings(); renderTools(); render();
   if (selected) openDetail(selected, backTo);
 });
@@ -769,11 +822,11 @@ addEventListener("blur", closeMenu);
 
 // ===== 隐藏（只是不显示，记在本机；在设置里恢复）=====
 let hiddenSet = new Set();
-try { hiddenSet = new Set(JSON.parse(localStorage.getItem("hiddenItems") || "[]")); } catch (e) {}
-const saveHidden = () => { try { localStorage.setItem("hiddenItems", JSON.stringify([...hiddenSet])); } catch (e) {} };
+try { hiddenSet = new Set(JSON.parse(LS.get("hiddenItems") || "[]")); } catch (e) {}
+const saveHidden = () => { try { persist("hiddenItems", JSON.stringify([...hiddenSet])); } catch (e) {} };
 function hideItem(id){
   hiddenSet.add(id); saveHidden();
-  bag = bag.filter(x => x !== id); try { localStorage.setItem("skillBag", JSON.stringify(bag)); } catch (e) {}
+  bag = bag.filter(x => x !== id); try { persist("skillBag", JSON.stringify(bag)); } catch (e) {}
   if (selected === id) { selected = null; $("#detail").classList.remove("show"); }
   renderBag(); render(); toast(T("hiddenToast", disp(id)));
 }
@@ -846,6 +899,9 @@ async function boot(){
   }
   try { D = await api("/api/data"); }
   catch (e) { $("#list").innerHTML = `<div class="nodata">${esc(T("loadFail", e.message))}</div>`; return; }
+  await syncState();      // ui-state.json → this window (independent of the port)
+  reloadStateVars();
+  applyStatic();
   indexData();
   curGroup = firstGroup();
   bag = bag.filter(n => byName[n]);

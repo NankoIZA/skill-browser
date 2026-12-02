@@ -106,7 +106,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, open(p, "rb").read(), "application/json; charset=utf-8")
             if path == "/api/settings":
                 s = build.load_settings()
-                return self._json({"ok": True, "skillDirs": s["skillDirs"], "exists": [os.path.isdir(d) for d in s["skillDirs"]]})
+                return self._json({"ok": True, "skillDirs": s["skillDirs"], "scanDepth": s["scanDepth"],
+                                   "exists": [os.path.isdir(d) for d in s["skillDirs"]]})
+            if path == "/api/state":
+                return self._json({"ok": True, "state": load_state()})
             if path == "/api/tools":
                 return self._json({"ok": True, "items": build.load_tools()})
             return self._send(404, b"not found")
@@ -132,15 +135,29 @@ class Handler(BaseHTTPRequestHandler):
                 with lock:
                     r = build.main()
                 return self._json({"ok": True, **r})
+            if path == "/api/state":
+                body = self._body()
+                with lock:
+                    st = load_state()
+                    for k, v in (body.get("set") or {}).items():
+                        if k in STATE_KEYS:
+                            st[k] = v
+                    build._write_json(STATE_FILE, st)
+                return self._json({"ok": True})
             if path == "/api/settings":
-                dirs = [norm(d) for d in self._body().get("skillDirs", []) if isinstance(d, str) and d.strip()]
+                body = self._body()
+                try:
+                    depth = max(1, min(build.MAX_DEPTH, int(body.get("scanDepth", 1))))
+                except (TypeError, ValueError):
+                    depth = 1
+                dirs = [norm(d) for d in body.get("skillDirs", []) if isinstance(d, str) and d.strip()]
                 if not dirs:
                     return self._json({"ok": False, "error": "至少填一个目录 / Add at least one folder"}, 400)
                 bad = [d for d in dirs if not os.path.isdir(d)]
                 if bad:
                     return self._json({"ok": False, "error": "找不到目录 / Folder not found: " + "; ".join(bad)}, 400)
                 with lock:
-                    build.save_settings({"skillDirs": dirs})
+                    build.save_settings({"skillDirs": dirs, "scanDepth": depth})
                     r = build.main()
                 return self._json({"ok": True, **r})
             if path == "/api/tools":
@@ -221,15 +238,27 @@ def known_path(p):
 
 
 def deletable_skill(name):
-    """A skill folder found by the last scan, sitting directly inside one of the configured skill folders."""
-    roots = {os.path.normcase(os.path.normpath(r)) for r in build.load_settings()["skillDirs"]}
+    """A skill folder found by the last scan, inside one of the configured skill folders (never a root itself)."""
+    roots = [os.path.normcase(os.path.normpath(r)) for r in build.load_settings()["skillDirs"]]
     for it in _items():
         if it.get("kind") == "tool" or it.get("name") != name:
             continue
         p = os.path.normpath(it["path"])
-        if os.path.normcase(os.path.dirname(p)) in roots and os.path.basename(p) == name and os.path.isdir(p):
+        pc = os.path.normcase(p)
+        inside = any(pc.startswith(r.rstrip("\\/") + os.sep) for r in roots)
+        if inside and pc not in roots and os.path.basename(p) == name and os.path.isfile(os.path.join(p, "SKILL.md")):
             return p
     return None
+
+
+# ---------- window state (list, ticks, folds, order, language…) kept in a file, so it survives port changes ----------
+STATE_FILE = os.path.join(HERE, "ui-state.json")
+STATE_KEYS = {"skillBag", "usedSkills", "folded", "hiddenItems", "groupOrder", "lang", "dropFmt"}
+
+
+def load_state():
+    s = build._read_json(STATE_FILE, {})
+    return {k: v for k, v in s.items() if k in STATE_KEYS} if isinstance(s, dict) else {}
 
 
 def unsafe_target_reason(target):

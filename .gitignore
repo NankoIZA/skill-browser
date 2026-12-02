@@ -3,6 +3,8 @@ settings.json
 tools.json
 data.json
 removed-links.json
+catalog.local.json
+ui-state.json
 *.tmp
 *.lnk
 __pycache__/

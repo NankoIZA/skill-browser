@@ -41,14 +41,56 @@ def _write_json(p, obj):
     os.replace(tmp, p)
 
 
+MAX_DEPTH = 6
+
+
 def load_settings():
     s = _read_json(SETTINGS, {})
-    dirs = [d for d in s.get("skillDirs", []) if isinstance(d, str) and d.strip()] if isinstance(s, dict) else []
-    return {"skillDirs": dirs or default_dirs()}
+    if not isinstance(s, dict):
+        s = {}
+    dirs = [d for d in s.get("skillDirs", []) if isinstance(d, str) and d.strip()]
+    try:
+        depth = max(1, min(MAX_DEPTH, int(s.get("scanDepth", 1))))
+    except (TypeError, ValueError):
+        depth = 1
+    return {"skillDirs": dirs or default_dirs(), "scanDepth": depth}
 
 
 def save_settings(s):
-    _write_json(SETTINGS, s)
+    cur = _read_json(SETTINGS, {})
+    cur = cur if isinstance(cur, dict) else {}
+    cur.update({k: v for k, v in s.items() if k in ("skillDirs", "scanDepth")})
+    _write_json(SETTINGS, cur)
+
+
+SKIP_DIRS = {"node_modules", "__pycache__", "venv", ".venv", "dist", "build"}
+
+
+def walk_skills(root, depth):
+    """Yield skill folders (folders containing SKILL.md) under root, at most `depth` levels down.
+    depth 1 = only the direct sub-folders (the usual layout). A skill folder is not searched further."""
+    seen = set()
+    level = [root]
+    for _ in range(depth):
+        nxt = []
+        for parent in level:
+            try:
+                names = sorted(os.listdir(parent), key=str.lower)
+            except OSError:
+                continue
+            for n in names:
+                d = os.path.join(parent, n)
+                if n.startswith(".") or n in SKIP_DIRS or not os.path.isdir(d):
+                    continue
+                real = os.path.normcase(os.path.realpath(d))
+                if real in seen:  # links pointing back up / twice to the same place
+                    continue
+                seen.add(real)
+                if os.path.isfile(os.path.join(d, "SKILL.md")):
+                    yield d
+                else:
+                    nxt.append(d)
+        level = nxt
 
 
 def load_tools():
@@ -69,27 +111,118 @@ def save_tools(items):
     _write_json(TOOLS, {"items": items})
 
 
+def _read_text(p):
+    raw = open(p, "rb").read()
+    for enc in ("utf-8-sig", "utf-16", "gbk"):
+        if enc == "utf-16" and not raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+            continue
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            pass
+    return raw.decode("utf-8", errors="replace")
+
+
+def _yaml_value(lines, i, first):
+    """Read the value of a top-level YAML key that starts on line i (first = text after 'key:').
+    Handles plain, 'single', "double" quoted and |/> block scalars, including multi-line ones."""
+    first = first.strip()
+    if first[:1] in ("|", ">"):  # block scalar: following indented lines
+        out = []
+        for ln in lines[i + 1:]:
+            if ln.strip() and not ln[:1].isspace():
+                break
+            out.append(ln.strip())
+        return " ".join(x for x in out if x)
+    if first[:1] in ('"', "'"):  # quoted, may span lines
+        q = first[0]
+        buf = first[1:]
+        j = i
+        while True:
+            k = 0
+            while True:  # find the closing quote (skip escaped ones)
+                k = buf.find(q, k)
+                if k < 0:
+                    break
+                if q == "'" and buf[k + 1:k + 2] == "'":
+                    k += 2
+                    continue
+                if q == '"' and k > 0 and buf[k - 1] == "\\":
+                    k += 1
+                    continue
+                break
+            if k >= 0 or j + 1 >= len(lines):
+                s = buf[:k] if k >= 0 else buf
+                break
+            j += 1
+            buf += " " + lines[j].strip()
+        if q == "'":
+            return s.replace("''", "'")
+        return s.replace('\\"', '"').replace("\\n", " ").replace("\\t", " ").replace("\\\\", "\\")
+    out = [first]  # plain scalar, continuation lines are indented
+    for ln in lines[i + 1:]:
+        if not ln.strip() or not ln[:1].isspace():
+            break
+        out.append(ln.strip())
+    return " ".join(x for x in out if x)
+
+
 def read_desc(skill_dir):
-    """Return the description from SKILL.md front matter; None when there is no SKILL.md."""
+    """Return the description from SKILL.md; None when there is no SKILL.md.
+    Reads the front-matter `description` (any YAML scalar style, UTF-8/UTF-16/GBK files);
+    without one, falls back to the first plain paragraph of the body."""
     p = os.path.join(skill_dir, "SKILL.md")
     if not os.path.isfile(p):
         return None
     try:
-        t = open(p, encoding="utf-8-sig", errors="replace").read().replace("\r\n", "\n")
+        t = _read_text(p).replace("\r\n", "\n").replace("\r", "\n").lstrip("﻿")
     except OSError:
         return None
-    m = re.match(r"^---[ \t]*\n(.*?)\n---", t, re.S)
-    fm = m.group(1) if m else ""
-    d = re.search(r"^description:[ \t]*(.*?)(?=^[\w-]+:|\Z)", fm, re.S | re.M)
-    if not d:
-        # no description field: fall back to the first plain paragraph of the body
-        body = t[m.end():] if m else t
-        para = next((x.strip() for x in body.split("\n\n") if x.strip() and not x.strip().startswith(("#", "```", "|", "<"))), "")
-        return re.sub(r"\s+", " ", para)[:300]
-    desc = d.group(1).strip()
-    desc = re.sub(r"^[|>][-+]?\s*", "", desc)
-    desc = re.sub(r"\s+", " ", desc).strip().strip("'\"")
-    return desc
+    lines = t.split("\n")
+    body_start = 0
+    desc = ""
+    if lines and lines[0].strip() == "---":
+        end = next((k for k in range(1, len(lines)) if lines[k].strip() in ("---", "...")), None)
+        fm = lines[1:end] if end else lines[1:]
+        body_start = (end + 1) if end else len(lines)
+        for i, ln in enumerate(fm):
+            m = re.match(r"^description\s*:(.*)$", ln)
+            if m:
+                desc = _yaml_value(fm, i, m.group(1))
+                break
+    if not desc:
+        body = "\n".join(lines[body_start:])
+        para = next((x.strip() for x in re.split(r"\n\s*\n", body)
+                     if x.strip() and not x.strip().startswith(("#", "```", "|", "<", "---", "!["))), "")
+        desc = para
+    # light markdown cleanup (keep underscores inside names such as skill_name)
+    desc = desc.replace("`", "")
+    desc = re.sub(r"\*\*(.+?)\*\*", r"\1", desc)
+    desc = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", desc)
+    return re.sub(r"\s+", " ", desc).strip()[:1200]
+
+
+def merge_catalog(base, local):
+    """catalog.local.json (personal, not shipped) wins: its skills move to its categories, new groups/categories are added."""
+    if not isinstance(local, dict) or not local.get("groups"):
+        return base
+    groups = [{**g, "categories": [{**c, "items": list(c["items"])} for c in g["categories"]]} for g in base.get("groups", [])]
+    local_names = {it[0] for g in local["groups"] for c in g.get("categories", []) for it in c.get("items", []) if it}
+    for g in groups:  # drop overridden skills from the shipped catalog
+        for c in g["categories"]:
+            c["items"] = [it for it in c["items"] if it[0] not in local_names]
+    for lg in local["groups"]:
+        g = next((x for x in groups if x["group"] == lg.get("group")), None)
+        if g is None:
+            g = {"group": lg.get("group", "我的分类"), "group_en": lg.get("group_en", lg.get("group", "My groups")), "categories": []}
+            groups.append(g)
+        for lc in lg.get("categories", []):
+            c = next((x for x in g["categories"] if x["cat"] == lc.get("cat")), None)
+            if c is None:
+                c = {"cat": lc.get("cat", "我的技能"), "cat_en": lc.get("cat_en", lc.get("cat", "My skills")), "items": []}
+                g["categories"].append(c)
+            c["items"].extend([list(it[:2]) for it in lc.get("items", []) if it and len(it) >= 2])
+    return {"groups": groups}
 
 
 def is_link(p):
@@ -106,22 +239,19 @@ def find_sample(name):
 
 
 def main():
-    catalog = _read_json(os.path.join(HERE, "catalog.json"), {"groups": []})
-    dirs = load_settings()["skillDirs"]
+    catalog = merge_catalog(_read_json(os.path.join(HERE, "catalog.json"), {"groups": []}),
+                            _read_json(os.path.join(HERE, "catalog.local.json"), {"groups": []}))
+    st = load_settings()
+    dirs, depth = st["skillDirs"], st["scanDepth"]
     on_disk, missing = {}, []
     for root in dirs:
         if not os.path.isdir(root):
             missing.append(root)
             continue
-        try:
-            names = sorted(os.listdir(root))
-        except OSError:
-            missing.append(root)
-            continue
-        for n in names:
-            d = os.path.join(root, n)
-            if n.startswith(".") or n in on_disk or not os.path.isdir(d):
-                continue  # same name in two folders: the upper folder wins
+        for d in walk_skills(root, depth):
+            n = os.path.basename(d)
+            if n in on_disk:
+                continue  # same name twice: the upper folder (or the shallower one) wins
             desc = read_desc(d)
             if desc is None:  # not a skill (no SKILL.md)
                 continue

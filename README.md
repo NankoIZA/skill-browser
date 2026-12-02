@@ -45,7 +45,7 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 ### 交给你自己的 AI，想怎么改就怎么改
 整个程序只有几个文件（`index.html` 界面、`server.py` 本地小服务、`build.py` 扫描、`catalog.json` 分类和中文说明），很适合直接交给你的 AI 改。把这个文件夹交给 Claude Code、Codex 等，然后说，例如：
 - “给技能速览加一个 ⭐ 收藏分组，卡片可以一键收藏。”
-- “把我新装的技能补上中文说明和分类，写进 `catalog.json`。”
+- “按 AGENTS.md，把我新装的技能补上中文说明和分类。”
 - “把界面改成深色主题。”
 
 ### 没有样片？让 AI 现做一段
@@ -57,13 +57,13 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 - **开着代理（Clash 等）**：不影响，本机请求不会走代理。
 - **端口被占用 / 想同时开两份**：会自动换到下一个空闲端口（17654–17673）。
 - **窗口顶部出现红条“后台服务已停止”**：窗口闲置太久，关掉窗口重新打开即可。
-- **技能没出现**：确认 ⚙ 里填的是“技能的上一级文件夹”（里面每个子文件夹有一个 `SKILL.md`），然后点“刷新技能”。
-- **中文说明只覆盖部分技能**：内置分类和中文说明来自作者自己的技能；其他技能会出现在“新技能·待整理”，显示英文原说明，照样能拖、能勾选。可以让你的 AI 帮你补，也欢迎提交 PR 补充 `catalog.json`。
+- **技能没出现 / 不全**（比如装在 Claude 插件里、藏得比较深）：在 ⚙ 里把“扫描深度”调成“往下 3 层”或“往下 6 层”，再点“保存并刷新”。也可以把这个文件夹交给你的 AI，说“按 AGENTS.md 帮我找全技能目录”，它会搜索所有 `SKILL.md`，把技能目录写进 `settings.json`。
+- **没有中文说明、说明读不出来**：内置的分类和中文说明来自作者自己的技能，其他技能会出现在“新技能·待整理”。把文件夹交给你的 AI，说“按 AGENTS.md 帮我把待整理的技能补上中文说明和分类”。它会读每个技能的 `SKILL.md`，写进你自己的 `catalog.local.json`，以后更新程序也不会被覆盖。
 
 ### 隐私与安全
 - 只在本机运行，不联网、不上传任何东西。
 - 后台小服务只监听 `127.0.0.1`，每次启动生成随机口令，并拒绝来自其他网页的请求。
-- 你的设置保存在本机：`settings.json`（技能目录）、`tools.json`（工具）、`data.json`（扫描结果）、`removed-links.json`（删除过的链接记录），都不在仓库里。
+- 你的设置保存在本机：`settings.json`（技能目录）、`tools.json`（工具）、`data.json`（扫描结果）、`removed-links.json`（删除过的链接记录）、`catalog.local.json`（你自己补充的说明）、`ui-state.json`（窗口状态：清单、勾选、顺序、语言等，换端口也不丢），都不在仓库里。
 
 ---
 
@@ -103,7 +103,7 @@ Needs Windows 10/11 and Edge or Chrome (otherwise your default browser is used).
 ### Hand it to your own AI and change anything
 The whole app is a handful of files (`index.html` UI, `server.py` local helper, `build.py` scanner, `catalog.json` categories and descriptions). Give the folder to Claude Code, Codex or another agent and ask, for example:
 - "Add a ⭐ Favourites group with one-click starring."
-- "Write descriptions and categories for my new skills into `catalog.json`."
+- "Follow AGENTS.md and write descriptions and categories for my new skills."
 - "Give it a dark theme."
 
 ### No sample? Let your AI make one
@@ -115,13 +115,13 @@ A sample is just `samples/<skill-name>.mp4` (or `.webm` / `.gif` / `.png`). Ask 
 - **Using a proxy (Clash etc.)**: fine — local requests bypass it.
 - **Port busy / two copies**: it moves to the next free port (17654–17673) automatically.
 - **Red bar "background helper has stopped"**: the window sat idle too long; close and reopen it.
-- **Skills missing**: in ⚙ pick the folder *containing* the skill folders (each has a `SKILL.md`), then Refresh.
-- **Descriptions are Chinese-first**: built-in categories cover the author's own skills; others appear under "New · unsorted" with their original description. Ask your AI to fill them in, or send a PR extending `catalog.json`.
+- **Skills missing** (e.g. deep inside Claude plugins): in ⚙ set "Scan depth" to 3 or 6 levels and Save & refresh. Or give this folder to your AI and say "follow AGENTS.md to find all my skill folders" — it searches for every `SKILL.md` and writes the folders into `settings.json`.
+- **No description / unreadable description**: built-in categories cover the author's own skills; others appear under "New · unsorted". Ask your AI to "follow AGENTS.md and write descriptions and categories for the unsorted skills" — it writes them into your own `catalog.local.json`, which updates never overwrite.
 
 ### Privacy & security
 - Runs only on your machine; nothing is uploaded.
 - The helper listens on `127.0.0.1` only, uses a fresh random token per session and refuses requests from other web pages.
-- Your settings stay local: `settings.json`, `tools.json`, `data.json`, `removed-links.json` — none of them are in the repository.
+- Your settings stay local: `settings.json`, `tools.json`, `data.json`, `removed-links.json`, `catalog.local.json`, `ui-state.json` (window state, kept across port changes) — none of them are in the repository.
 
 ---
 
