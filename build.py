@@ -5,6 +5,7 @@
 - Skill folders: set in the window (⚙ Settings), saved to settings.json (local, not shipped).
 - Tools (non-skill programs / repos): added in ⚙ Settings, saved to tools.json (local, not shipped).
 - Samples: put <skill-name>.mp4 / .webm / .gif / .png into the samples folder.
+- Galleries: put several pictures into samples/<skill-name>/ (optional captions.json) to browse them one by one.
 """
 import json, os, re
 
@@ -12,6 +13,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SETTINGS = os.path.join(HERE, "settings.json")
 TOOLS = os.path.join(HERE, "tools.json")
 DATA = os.path.join(HERE, "data.json")
+VERSION = "1.1"
+GALLERY_EXT = (".png", ".jpg", ".jpeg", ".gif")
 SAMPLE_EXT = (".mp4", ".webm", ".gif", ".png", ".jpg")
 VIDEO_GROUP = "做视频"
 TOOL_GROUP, TOOL_GROUP_EN = "AI 视频工具（非技能）", "AI video tools (not skills)"
@@ -235,7 +238,9 @@ AUTO_RULES = [
     ("做视频", "转场与镜头运动", 2, ["transition", "camera move", "camera", "zoom", "pan ", "keyframe", "seam", "cut "]),
     ("做视频", "动画手感与原理", 2, ["animation", "animate", "motion", "easing", "spring", "gsap", "lottie", "framer motion"]),
     ("做视频", "成片流程（从需求到出片）", 1, ["video", "explainer", "promo", "reel", "short-form", "film", "storyboard", "youtube", "tiktok", "render", "slideshow", "trailer"]),
-    ("设计", "视觉设计", 2, ["color", "colour", "palette", "typography", "font", "layout", "grid", "spacing", "icon", "illustration", "visual", "brand", "theme", "dark mode", "landing page", "website design"]),
+    ("绘画", "AI 生图与提示词", 3, ["image generation", "generate image", "gpt image", "gpt-image", "text-to-image", "imagegen", "img2img"]),
+    ("绘画", "二次元作画与插画", 3, ["anime", "manga", "illustration", "drawing"]),
+    ("设计", "视觉设计", 2, ["color", "colour", "palette", "typography", "font", "layout", "grid", "spacing", "icon", "visual", "brand", "theme", "dark mode", "landing page", "website design"]),
     ("设计", "交互设计", 2, ["interaction", "form", "navigation", "gesture", "onboarding", "loading state", "feedback", "component", "button", "modal", "ux", "ui "]),
     ("设计", "用户研究", 2, ["user research", "interview", "persona", "survey", "usability", "journey map", "a/b", "experiment"]),
     ("设计", "设计评审与审计", 2, ["critique", "audit", "heuristic", "accessibility", "wcag", "design review"]),
@@ -277,6 +282,25 @@ def find_sample(name):
     return None
 
 
+def find_gallery(name):
+    """samples/<name>/*.png|jpg|gif, in file-name order. captions.json (optional): {"file.png": ["中文", "English"]}."""
+    gd = os.path.join(HERE, "samples", name)
+    if not re.fullmatch(r"\w[\w\-]*", name, re.A) or not os.path.isdir(gd):
+        s = find_sample(name)  # a single picture is a gallery of one
+        return [{"src": s, "zh": name, "en": name}] if s and s.endswith((".png", ".jpg")) else []
+    caps = _read_json(os.path.join(gd, "captions.json"), {})
+    caps = caps if isinstance(caps, dict) else {}
+    out = []
+    for f in sorted(os.listdir(gd), key=str.lower):
+        if not f.lower().endswith(GALLERY_EXT) or not re.fullmatch(r"\w[\w.\-]*", f, re.A):
+            continue
+        c = caps.get(f)
+        c = [str(x) for x in c] if isinstance(c, list) and c else [str(c)] if isinstance(c, str) else []
+        label = re.sub(r"^\d+[-_]", "", os.path.splitext(f)[0]).replace("-", " ").replace("_", " ")
+        out.append({"src": f"samples/{name}/{f}", "zh": c[0] if c else label, "en": c[1] if len(c) > 1 else label})
+    return out
+
+
 def main():
     catalog = merge_catalog(_read_json(os.path.join(HERE, "catalog.json"), {"groups": []}),
                             _read_json(os.path.join(HERE, "catalog.local.json"), {"groups": []}))
@@ -308,7 +332,8 @@ def main():
                     continue
                 seen.add(name)
                 items.append({"name": name, "zh": zh, "en": on_disk[name]["en"],
-                              "path": on_disk[name]["path"], "link": on_disk[name]["link"], "sample": find_sample(name)})
+                              "path": on_disk[name]["path"], "link": on_disk[name]["link"], "sample": find_sample(name),
+                              "gallery": find_gallery(name)})
             cats.append({"cat": c["cat"], "cat_en": c.get("cat_en", c["cat"]), "items": items})
         groups.append({"group": g["group"], "group_en": g.get("group_en", g["group"]), "categories": cats})
 
@@ -318,7 +343,7 @@ def main():
         dest = auto_category(n, on_disk[n]["en"], groups)
         if dest:
             dest["items"].append({"name": n, "zh": "", "en": on_disk[n]["en"], "path": on_disk[n]["path"],
-                                  "link": on_disk[n]["link"], "sample": find_sample(n), "auto": True})
+                                  "link": on_disk[n]["link"], "sample": find_sample(n), "gallery": find_gallery(n), "auto": True})
             seen.add(n)
             auto.append(n)
     for g in groups:
@@ -344,11 +369,11 @@ def main():
         groups.insert(0, {"group": "新技能·待整理", "group_en": "New · unsorted", "categories": [{
             "cat": "还没分类和翻译", "cat_en": "Not categorised yet", "items": [
                 {"name": n, "zh": "", "en": on_disk[n]["en"], "path": on_disk[n]["path"], "link": on_disk[n]["link"],
-                 "sample": find_sample(n)} for n in new]}]})
+                 "sample": find_sample(n), "gallery": find_gallery(n)} for n in new]}]})
 
     no_zh = sum(1 for g in groups if g.get("kind") != "tool" for c in g["categories"] for it in c["items"] if not it.get("zh"))
     _write_json(DATA, {"total": len(on_disk), "dirs": dirs, "missing": missing, "groups": groups,
-                       "appDir": HERE, "noZh": no_zh, "auto": auto})
+                       "appDir": HERE, "version": VERSION, "noZh": no_zh, "auto": auto})
     return {"total": len(on_disk), "classified": len(seen) - len(auto), "auto": auto, "new": new, "noZh": no_zh, "missing": missing}
 
 

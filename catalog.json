@@ -44,10 +44,6 @@
        "抖音知识动画：无配音、大字、单行字幕的科普动画"
       ],
       [
-       "anidoodle",
-       "代码绘制插画/动画/讲解片，32 种画风，可配乐配音字幕"
-      ],
-      [
        "papercraft",
        "立体书剪纸风格的动画、视频、网页（横竖屏都行）"
       ],
@@ -336,6 +332,52 @@
    "group_en": "Video"
   },
   {
+   "group": "绘画",
+   "group_en": "Drawing & Image Gen",
+   "categories": [
+    {
+     "cat": "AI 生图与提示词",
+     "cat_en": "AI image generation & prompts",
+     "items": [
+      [
+       "gpt-image",
+       "GPT Image 生图、改图、精灵图转 GIF"
+      ],
+      [
+       "gpt-image-2",
+       "GPT Image 2 生图改图，80+ 海报漫画模板"
+      ],
+      [
+       "get-prompt-from-image",
+       "分析参考图视觉锚点，反推高还原中英生图提示词"
+      ]
+     ]
+    },
+    {
+     "cat": "二次元作画与插画",
+     "cat_en": "Anime drawing & illustration",
+     "items": [
+      [
+       "anime-drawing-studio",
+       "二次元角色设定、作画评审、AI 感诊断与工作流规划"
+      ],
+      [
+       "anime-prompt-projector",
+       "把二次元角色设定与修改项转成生图提示词与 LoRA 标注"
+      ],
+      [
+       "illustration-style",
+       "插画风格规范"
+      ],
+      [
+       "anidoodle",
+       "代码绘制插画/动画/讲解片，32 种画风，可配乐配音字幕"
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "group": "设计",
    "categories": [
     {
@@ -380,10 +422,6 @@
       [
        "data-visualization",
        "选图表类型、设计数据编码"
-      ],
-      [
-       "illustration-style",
-       "插画风格规范"
       ],
       [
        "icon-system",

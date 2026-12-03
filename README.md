@@ -16,7 +16,7 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 用 Claude Code、Codex 这类 AI 做视频、做设计时，技能（skill）越装越多，几百个英文名字根本记不住，想用哪个还得去翻文件夹。技能速览是一个停靠在屏幕右侧的小窗口：自动读取电脑里的技能，按功能分好类，每个配一句中文说明，还能看动效样片。想用哪个，按住拖进 AI 对话框就行。
 
 ### 功能
-- **一眼看全**：自动扫描技能目录（可设置多个），按“做视频 / 设计 / 其他”等分组；小分类可折叠，顶部分组可拖拽排序，支持搜索。
+- **一眼看全**：自动扫描技能目录（可设置多个），按“做视频 / 绘画 / 设计 / 其他”等分组；小分类可折叠，顶部分组可拖拽排序，支持搜索。
 - **一句中文说明**：每个技能配一句简短说明；点开看完整说明和所在位置。
 - **动效样片**：有样片的技能卡片带橙色“▶ 样片”标记，点开自动循环播放。
 - **拖进对话框**：按住卡片拖进 AI 对话框，插入 `【技能:名字】` 短标记（可切换成“带说明”格式）。
@@ -31,12 +31,19 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 - **简体中文 / English** 界面切换。
 - **只在点“⟳ 刷新技能”时才重新扫描**；只在本机运行，不联网、不上传。
 
+### 1.1 更新
+- **多图预览**：绘画类技能的“预览样片”改为“预览图片”，一个技能有多少种风格就能放多少张样图。左右翻页（也可按 ← →）、缩略图、点击看大图，每张带风格名称。
+- 新增 **“绘画”** 大分类（AI 生图与提示词、二次元作画与插画）。
+- 样图放在 `samples\技能名\`，可选 `captions.json` 写风格名，做法见 `AGENTS.md` 任务 C。仓库不附带第三方技能的样图。
+
+![多图预览](docs/gallery.png)
+
 ### 安装与打开
 1. 安装 **Python 3**（[python.org](https://www.python.org/downloads/)，安装时勾选 **Add python.exe to PATH**）。
 2. 下载本仓库（绿色 **Code → Download ZIP**），解压到任意文件夹。
 3. 双击 **`start.bat`** 打开。想要桌面图标，双击 **`create-shortcut.bat`**。
 4. 第一次打开后点右上角 **⚙**，确认或选择你的技能文件夹（默认会自动找 `C:\Users\你的用户名\.claude\skills`、`.codex\skills`、`.agents\skills`）。
-5. **分类**：程序会把你的技能自动归进“做视频 / 设计 / 其他”等分类。作者已整理过的技能自带中文说明，其余新技能先按关键词放进最相近的分类，卡片上标着“自动归类”。首次安装后，以及以后扫描到新技能时，窗口顶部会提示“有 N 个技能还没有中文说明”。点 **复制给 AI 的整理指令**，粘贴给你的 AI，它会按 `AGENTS.md` 补上中文说明并确认分类。单个技能也可以**右键 → 改分类 / 说明…**手动调整。
+5. **分类**：程序会把你的技能自动归进“做视频 / 绘画 / 设计 / 其他”等分类。作者已整理过的技能自带中文说明，其余新技能先按关键词放进最相近的分类，卡片上标着“自动归类”。首次安装后，以及以后扫描到新技能时，窗口顶部会提示“有 N 个技能还没有中文说明”。点 **复制给 AI 的整理指令**，粘贴给你的 AI，它会按 `AGENTS.md` 补上中文说明并确认分类。单个技能也可以**右键 → 改分类 / 说明…**手动调整。
 
 需要 Windows 10/11，以及 Edge 或 Chrome（都没有时用默认浏览器打开）。
 
@@ -90,6 +97,11 @@ When you make videos or designs with AI agents such as Claude Code or Codex, ski
   - Tools are only removed from the list, never deleted from disk.
 - **简体中文 / English** UI.
 - Rescans only when you click **⟳ Refresh**; runs locally, nothing is uploaded.
+
+### New in 1.1
+- **Picture galleries**: drawing skills show preview pictures instead of a clip — one per style, with arrows (or ← →), thumbnails, captions and a full-window view.
+- New **Drawing & Image Gen** group.
+- Put pictures in `samples\<skill-name>\` (optional `captions.json`); see task C in `AGENTS.md`. Pictures of third-party skills are not shipped.
 
 ### Install & open
 1. Install **Python 3** from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH**.

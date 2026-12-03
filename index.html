@@ -105,6 +105,25 @@ main{flex:1;display:flex;min-height:0}
 #detail h3{font-family:Consolas,monospace;font-size:15px;margin:0 0 4px;word-break:break-all}
 #detail .crumb{font-size:12px;color:var(--muted);margin-bottom:12px}
 .sample{aspect-ratio:16/9;border-radius:10px;background:var(--chip);display:grid;place-items:center;color:var(--muted);font-size:13px;overflow:hidden;margin-bottom:12px;border:1px dashed var(--line)}
+#ver{font-size:10px;color:var(--muted);margin-left:-6px;align-self:center}
+.gal{margin-bottom:12px}
+.gal .stage{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#15171c}
+.gal .stage .open{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.gal .stage img{width:100%;height:100%;object-fit:contain;display:block}
+.gal .nav,#lb .nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:44px;border:0;border-radius:8px;background:rgba(0,0,0,.55);color:#fff;font-size:20px;cursor:pointer}
+.gal .nav:hover,#lb .nav:hover{background:rgba(0,0,0,.8)}
+.gal .prev,#lb .prev{left:8px}.gal .next,#lb .next{right:8px}
+.gal .cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin:7px 2px}
+.gal .cap span{color:var(--muted);white-space:nowrap}
+.gal .thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.gal .thumbs button{flex:0 0 58px;height:44px;padding:0;border:2px solid transparent;border-radius:7px;overflow:hidden;background:var(--chip);cursor:pointer}
+.gal .thumbs button.on{border-color:var(--accent)}
+.gal .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+#lb{position:fixed;inset:0;z-index:200;display:none;background:rgba(8,9,12,.94)}
+#lb.show{display:block}
+#lb img{position:absolute;inset:16px 16px 52px;width:calc(100% - 32px);height:calc(100% - 68px);object-fit:contain}
+#lb .cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;font-size:14px}
+#lb .x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
 .sample.empty{aspect-ratio:auto;height:44px}
 .sample video,.sample img{width:100%;height:100%;object-fit:contain;background:#000}
 #detail .zhbig{font-size:14px;margin:0 0 10px}
@@ -206,7 +225,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 </head>
 <body>
 <header>
-  <h1 data-t="title"></h1>
+  <h1 data-t="title"></h1><small id="ver"></small>
   <input id="q" autocomplete="off">
   <span class="count" id="count"></span>
   <button id="refresh"></button>
@@ -247,6 +266,7 @@ mark{background:var(--accent-soft);color:inherit;border-radius:3px}
 <main>
   <section id="list"></section>
   <aside id="detail"></aside>
+<div id="lb" role="dialog" aria-modal="true"></div>
 </main>
 <footer id="bag">
   <span class="lbl" data-t="bag"></span>
@@ -285,7 +305,7 @@ const I18N = {
     addDir: "＋ 再加一个目录", saveRefresh: "保存并刷新", saving: "保存并扫描中…", close: "关闭",
     all: "全部", usedTab: n => `✓ 已用 ${n}`, usedBar: n => `本次工程已用 ${n} 个技能`, clearUsed: "全部取消勾选", clearedUsed: "已全部取消勾选",
     foldAll: "全部收起", openAll: "全部展开", clickFold: "点击收起", clickOpen: "点击展开",
-    cardTip: "点击看详情 · 按住拖进对话框 · 右键复制", navDragTip: "点击切换 · 按住左右拖动可调整顺序", addTip: "加入本次清单", chkOn: "取消“已用”", chkOff: "标记为本次工程已用", sample: "▶ 样片",
+    cardTip: "点击看详情 · 按住拖进对话框 · 右键复制", navDragTip: "点击切换 · 按住左右拖动可调整顺序", addTip: "加入本次清单", chkOn: "取消“已用”", chkOff: "标记为本次工程已用", sample: "▶ 样片", pics: n => `🖼 ${n} 张`, picPrev: "上一张（←）", picNext: "下一张（→）", picBig: "点击看大图",
     noSample: "样片待补", inBag: "移出清单", toBag: "加入本次清单", copy: "复制", dragHere: "⇢ 按住这里拖进对话框",
     bag: "本次清单", bagEmpty: "点卡片右上角 + 加入，可一次拖多个", bagDrag: n => n ? `⇢ 拖全部 ${n}` : "⇢ 拖全部",
     bagDragTip: "按住拖进 AI 对话框", copyTip: "复制清单文字，到对话框 Ctrl+V", remove: "移出",
@@ -336,7 +356,7 @@ const I18N = {
     addDir: "+ Add another folder", saveRefresh: "Save & refresh", saving: "Saving & scanning…", close: "Close",
     all: "All", usedTab: n => `✓ Used ${n}`, usedBar: n => `${n} skills used in this project`, clearUsed: "Clear all", clearedUsed: "All cleared",
     foldAll: "Collapse all", openAll: "Expand all", clickFold: "Click to collapse", clickOpen: "Click to expand",
-    cardTip: "Click for details · drag into the chat · right-click to copy", navDragTip: "Click to switch · drag sideways to reorder", addTip: "Add to this session's list", chkOn: "Unmark as used", chkOff: "Mark as used in this project", sample: "▶ Sample",
+    cardTip: "Click for details · drag into the chat · right-click to copy", navDragTip: "Click to switch · drag sideways to reorder", addTip: "Add to this session's list", chkOn: "Unmark as used", chkOff: "Mark as used in this project", sample: "▶ Sample", pics: n => `🖼 ${n}`, picPrev: "Previous (←)", picNext: "Next (→)", picBig: "Click to enlarge",
     noSample: "No sample yet", inBag: "Remove from list", toBag: "Add to list", copy: "Copy", dragHere: "⇢ Drag this into the chat",
     bag: "List", bagEmpty: "Click + on a card to collect several, then drag them all at once", bagDrag: n => n ? `⇢ Drag all ${n}` : "⇢ Drag all",
     bagDragTip: "Drag into the AI chat", copyTip: "Copy the list, then Ctrl+V in the chat", remove: "Remove",
@@ -437,7 +457,7 @@ async function api(path, body){
   return j;
 }
 let D = {total: 0, dirs: [], missing: [], groups: []};
-const GC = {"做视频":"var(--video)","AI 视频工具（非技能）":"var(--tool)","设计":"var(--design)","其他":"var(--other)","新技能·待整理":"var(--new)"};
+const GC = {"做视频":"var(--video)","AI 视频工具（非技能）":"var(--tool)","绘画":"var(--accent)","设计":"var(--design)","其他":"var(--other)","新技能·待整理":"var(--new)"};
 // byName 的键是 id：技能就是技能名，工具是 "tool:名字"（工具和技能可能同名）
 let all = [], byName = {}, toolsOf = {};
 function indexData(){
@@ -598,10 +618,10 @@ function render(){
     const isFold = !q && !onlyUsed && folded.has(key);   // 搜索和“已用”视图时总是展开
     const pre = (q || curGroup === "*" || onlyUsed) ? `${esc(gName(g))} · ` : "";
     html += `<div class="cat${isFold ? " fold" : ""}" data-k="${esc(key)}" style="--gc:${GC[g.group] || "var(--accent)"}"><h2 title="${isFold ? T("clickOpen") : T("clickFold")}">${pre}${esc(cName(c))} <small>${items.length}</small><span class="dash"></span><span class="arr">▼</span></h2><div class="grid">` +
-      items.map(it => `<div class="card${it.id === selected ? " sel" : ""}${bag.includes(it.id) ? " inbag" : ""}${used.has(it.id) ? " used" : ""}${it.sample ? " hasvid" : ""}" draggable="true" data-n="${esc(it.id)}" title="${T("cardTip")}">
+      items.map(it => `<div class="card${it.id === selected ? " sel" : ""}${bag.includes(it.id) ? " inbag" : ""}${used.has(it.id) ? " used" : ""}${it.sample || hasPics(it) ? " hasvid" : ""}" draggable="true" data-n="${esc(it.id)}" title="${T("cardTip")}">
         <div class="nm">${it.kind === "tool" ? `<span class="tag">${T("toolTag")}</span>` : ""}${hl(it.name, q)}${it.auto ? `<span class="autotag">${T("autoTag")}</span>` : ""}</div><div class="zh">${hl(short(it), q)}</div>
         ${it.kind === "tool" ? `<div class="rel">${(it.skills || []).length ? T("relCount", it.skills.length) : T("relNone")}</div>` : ""}
-        <button class="add" title="${T("addTip")}">${bag.includes(it.id) ? "✓" : "+"}</button>${it.sample ? `<span class="vid">${T("sample")}</span>` : ""}
+        <button class="add" title="${T("addTip")}">${bag.includes(it.id) ? "✓" : "+"}</button>${hasPics(it) ? `<span class="vid">${T("pics", it.gallery.length)}</span>` : it.sample ? `<span class="vid">${T("sample")}</span>` : ""}
         <button class="chk" title="${used.has(it.id) ? T("chkOn") : T("chkOff")}">✓</button></div>`).join("") +
       `</div></div>`;
   }));
@@ -609,6 +629,7 @@ function render(){
     ? `<div class="nodata">${T("noData")}${D.missing && D.missing.length ? `<br>${esc(T("missingDirs", D.missing.join("; ")))}` : ""}<br><button class="btn primary" id="goSet">${T("setDirs")}</button></div>`
     : html || `<div class="none">${esc(T("noneFound", q))}</div>`;
   const gs = $("#goSet"); if (gs) gs.onclick = openSettings;
+  $("#ver").textContent = D.version ? "v" + D.version : "";
   $("#count").textContent = q ? T("found", shown) : T("total", D.total);
   const ac = $("#aiCopy"); if (ac) ac.onclick = () => copy(T("aiPrompt", D.appDir || "."));
   const ax = $("#aiX"); if (ax) ax.onclick = () => { aiBarClosed = true; render(); };
@@ -636,6 +657,50 @@ function render(){
   });
 }
 
+/* ---- picture gallery (samples/<skill>/): stage + thumbnails + full-window view ---- */
+const hasPics = it => !!(it && it.gallery && it.gallery.length);
+const picAt = {};   // last viewed picture per skill
+const picCap = p => lang === "zh" ? p.zh : p.en;
+function galleryHtml(it){
+  const g = it.gallery, i = Math.min(picAt[it.id] || 0, g.length - 1), p = g[i], many = g.length > 1;
+  return `<div class="gal"><div class="stage"><button class="open" title="${T("picBig")}"><img src="${esc(p.src)}" alt="${esc(picCap(p))}"></button>
+    ${many ? `<button class="nav prev" title="${T("picPrev")}" aria-label="${T("picPrev")}">‹</button><button class="nav next" title="${T("picNext")}" aria-label="${T("picNext")}">›</button>` : ""}</div>
+    <div class="cap"><b>${esc(picCap(p))}</b><span>${i + 1} / ${g.length}</span></div>
+    ${many ? `<div class="thumbs">${g.map((x, k) => `<button data-k="${k}" class="${k === i ? "on" : ""}" title="${esc(picCap(x))}"><img src="${esc(x.src)}" alt="${esc(picCap(x))}" loading="lazy"></button>`).join("")}</div>` : ""}</div>`;
+}
+function bindGallery(n){
+  const root = $("#detail .gal"); if (!root) return;
+  root.querySelector(".open").onclick = () => showBig(n);
+  const pv = root.querySelector(".prev"), nx = root.querySelector(".next");
+  if (pv) pv.onclick = () => stepPic(n, -1);
+  if (nx) nx.onclick = () => stepPic(n, 1);
+  root.querySelectorAll(".thumbs button").forEach(b => b.onclick = () => setPic(n, +b.dataset.k));
+}
+function setPic(n, i){
+  const it = byName[n], root = $("#detail .gal"); if (!hasPics(it)) return;
+  picAt[n] = i;
+  const p = it.gallery[i];
+  if (root && selected === n) {
+    const im = root.querySelector(".stage img"); im.src = p.src; im.alt = picCap(p);
+    root.querySelector(".cap b").textContent = picCap(p);
+    root.querySelector(".cap span").textContent = `${i + 1} / ${it.gallery.length}`;
+    root.querySelectorAll(".thumbs button").forEach((b, k) => {
+      b.classList.toggle("on", k === i);
+      if (k === i) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - b.parentElement.clientWidth / 2 + 29;
+    });
+  }
+  if ($("#lb").classList.contains("show")) showBig(n);
+}
+function stepPic(n, d){ const c = byName[n].gallery.length; setPic(n, ((picAt[n] || 0) + d + c) % c); }
+function hideBig(){ $("#lb").classList.remove("show"); $("#lb").innerHTML = ""; }
+function showBig(n){
+  const g = byName[n].gallery, i = picAt[n] || 0, p = g[i], lb = $("#lb");
+  lb.innerHTML = `<img src="${esc(p.src)}" alt="${esc(picCap(p))}"><div class="cap">${esc(picCap(p))}　${i + 1} / ${g.length}</div><button class="x" title="${T("close")}" aria-label="${T("close")}">×</button>
+    ${g.length > 1 ? `<button class="nav prev" aria-label="${T("picPrev")}">‹</button><button class="nav next" aria-label="${T("picNext")}">›</button>` : ""}`;
+  lb.classList.add("show");
+  lb.onclick = e => { const b = e.target.closest("button"); if (b && b.classList.contains("prev")) stepPic(n, -1); else if (b && b.classList.contains("next")) stepPic(n, 1); else hideBig(); };
+}
+
 let backTo = null;   // 从工具点进技能时，记住可以返回的工具
 function openDetail(n, from){
   backTo = from || null;
@@ -651,7 +716,7 @@ function openDetail(n, from){
   $("#detail").innerHTML = `<button class="close" title="${T("close")}">×</button>
     ${backTo && byName[backTo] ? `<button class="back">${esc(T("back", disp(backTo)))}</button>` : ""}
     <h3>${isTool ? "🔧 " : ""}${esc(it.name)}</h3><div class="crumb">${esc(gName(it.groupObj))} › ${esc(cName(it.catObj))}</div>
-    <div class="sample${s ? "" : " empty"}">${media}</div>
+    ${hasPics(it) ? galleryHtml(it) : `<div class="sample${s ? "" : " empty"}">${media}</div>`}
     ${lang === "zh" && it.zh ? `<p class="zhbig">${esc(it.zh)}</p>` : ""}
     ${isTool && lang === "zh" ? "" : `<p class="en">${esc(it.en)}</p>`}
     ${isTool ? rel : ""}
@@ -667,6 +732,7 @@ function openDetail(n, from){
   $("#dAdd").onclick = () => { toggleBag(n); openDetail(n, backTo); };
   $("#dCopy").onclick = () => copy(textFor([n]));
   setDrag($("#detail .dragme"), () => [n]);
+  bindGallery(n);
   $("#detail").querySelectorAll(".chip").forEach(ch => {
     const id = ch.dataset.id;
     ch.onclick = () => byName[id] && openDetail(id, n);
@@ -830,6 +896,9 @@ if (location.protocol !== "file:") setInterval(() => fetch("/api/ping")
 $("#q").addEventListener("input", render);
 document.addEventListener("keydown", e => {
   if (e.key === "/" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName) && !$("#settings").classList.contains("show")) { e.preventDefault(); $("#q").focus(); }
+  if (e.key === "Escape" && $("#lb").classList.contains("show")) { hideBig(); return; }
+  if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && selected && hasPics(byName[selected]) && $("#detail").classList.contains("show")
+      && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); stepPic(selected, e.key === "ArrowLeft" ? -1 : 1); return; }
   if (e.key === "Escape" && $("#menu").classList.contains("show")) { closeMenu(); return; }
   if (e.key === "Escape" && $("#clsBox").classList.contains("show")) { $("#clsBox").classList.remove("show"); return; }
   if (e.key === "Escape" && $("#confirm").classList.contains("show")) { $("#cfNo").click(); return; }

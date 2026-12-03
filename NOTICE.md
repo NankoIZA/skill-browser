@@ -7,5 +7,8 @@
 - Font shown in the clips: Geist (SIL Open Font License 1.1)
 - Libraries used by the blocks: GSAP (GSAP Standard License, https://gsap.com/standard-license), three.js (MIT)
 
+## Gallery screenshot (`docs/gallery.png`)
+The pictures shown were generated with an AI image tool for this project.
+
 ## Skill names and descriptions
 Skill names and the descriptions shown in the window are read at runtime from the `SKILL.md` files on your own computer. `catalog.json` only contains short Chinese/English summaries and categories written for this project.

@@ -24,9 +24,9 @@ APP_ID = hashlib.sha1(HERE.rstrip("\\/").lower().encode("utf-8")).hexdigest()[:1
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
 STATIC = {"/": "index.html", "/index.html": "index.html"}
-SAMPLE_RE = re.compile(r"^/samples/[\w.\-]+\.(mp4|webm|gif|png|jpg)$")
+SAMPLE_RE = re.compile(r"^/samples/(?:\w[\w\-]*/)?\w[\w.\-]*\.(mp4|webm|gif|png|jpe?g)$", re.A)
 TYPES = {".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm",
-         ".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg"}
+         ".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 last_ping = time.time()
 lock = threading.Lock()
 
