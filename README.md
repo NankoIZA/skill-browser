@@ -32,9 +32,9 @@ A small Windows window that lists all your Claude Code / Codex agent skills (`SK
 - **只在点“⟳ 刷新技能”时才重新扫描**；只在本机运行，不联网、不上传。
 
 ### 1.1 更新
-- **多图预览**：绘画类技能的“预览样片”改为“预览图片”，一个技能有多少种风格就能放多少张样图。左右翻页（也可按 ← →）、缩略图、点击看大图，每张带风格名称。
+- **多图预览**：绘画类技能的“预览样片”改为“预览图片”，一个技能有多少种风格就能放多少张样图。左右翻页（也可按 ← →）、缩略图、点击看大图，每张带风格名称和画风介绍。
 - 新增 **“绘画”** 大分类（AI 生图与提示词、二次元作画与插画）。
-- 样图放在 `samples\技能名\`，可选 `captions.json` 写风格名，做法见 `AGENTS.md` 任务 C。仓库不附带第三方技能的样图。
+- 样图放在 `samples\技能名\`，可选 `captions.json` 写风格名和画风介绍，做法见 `AGENTS.md` 任务 C。仓库不附带第三方技能的样图。
 
 ![多图预览](docs/gallery.png)
 
@@ -99,7 +99,7 @@ When you make videos or designs with AI agents such as Claude Code or Codex, ski
 - Rescans only when you click **⟳ Refresh**; runs locally, nothing is uploaded.
 
 ### New in 1.1
-- **Picture galleries**: drawing skills show preview pictures instead of a clip — one per style, with arrows (or ← →), thumbnails, captions and a full-window view.
+- **Picture galleries**: drawing skills show preview pictures instead of a clip — one per style, with arrows (or ← →), thumbnails, style names and notes, and a full-window view.
 - New **Drawing & Image Gen** group.
 - Put pictures in `samples\<skill-name>\` (optional `captions.json`); see task C in `AGENTS.md`. Pictures of third-party skills are not shipped.
 

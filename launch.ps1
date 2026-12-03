@@ -16,11 +16,15 @@ $sha = [System.Security.Cryptography.SHA1]::Create()
 $bytes = [System.Text.Encoding]::UTF8.GetBytes($here.TrimEnd('\', '/').ToLowerInvariant())
 $appId = (-join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') })).Substring(0, 12)
 
+# Same fingerprint as code_id() in server.py: tells whether a running helper still uses older code
+$codeBytes = [byte[]]([System.IO.File]::ReadAllBytes((Join-Path $here 'server.py')) + [System.IO.File]::ReadAllBytes((Join-Path $here 'build.py')))
+$codeId = (-join ($sha.ComputeHash($codeBytes) | ForEach-Object { $_.ToString('x2') })).Substring(0, 12)
+
 # Never send local requests through a system proxy (Clash, v2ray, company proxies...)
 [System.Net.WebRequest]::DefaultWebProxy = $null
 
 function Probe($port) {
-  # 'mine' = our helper for this folder, 'free' = nothing listening, 'busy' = something else
+  # 'mine' = our helper for this folder, 'stale' = ours but started from older code, 'free' = nothing listening, 'busy' = something else
   $tcp = New-Object System.Net.Sockets.TcpClient
   try {
     $ar = $tcp.BeginConnect('127.0.0.1', $port, $null, $null)
@@ -31,9 +35,24 @@ function Probe($port) {
     $wc.Proxy = $null
     $wc.Encoding = [System.Text.Encoding]::UTF8
     $j = $wc.DownloadString("http://127.0.0.1:$port/api/ping") | ConvertFrom-Json
-    if ($j.app -eq 'skill-browser' -and $j.id -eq $appId) { return 'mine' }
+    if ($j.app -eq 'skill-browser' -and $j.id -eq $appId) { if ($j.code -eq $codeId) { return 'mine' } else { return 'stale' } }
   } catch { }
   return 'busy'
+}
+
+function Stop-Stale($port) {
+  # Stop the old helper only if the process on this port really is a Python running this folder's server.py
+  try {
+    $target = Join-Path $here 'server.py'
+    foreach ($id in @(Get-NetTCPConnection -State Listen -LocalAddress 127.0.0.1 -LocalPort $port -ErrorAction Stop | Select-Object -ExpandProperty OwningProcess -Unique)) {
+      $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
+      if ($proc -and $proc.Name -match '^py' -and $proc.CommandLine -and $proc.CommandLine.ToLowerInvariant().Contains($target.ToLowerInvariant())) {
+        Stop-Process -Id $id -Force -ErrorAction Stop
+      }
+    }
+    for ($i = 0; $i -lt 25; $i++) { if ((Probe $port) -eq 'free') { return $true }; Start-Sleep -Milliseconds 200 }
+  } catch { }
+  return $false
 }
 
 function Find-Python {
@@ -58,6 +77,7 @@ $port = $null
 for ($p = 17654; $p -lt 17674; $p++) {
   $s = Probe $p
   if ($s -eq 'mine') { $port = $p; break }
+  if ($s -eq 'stale' -and (Stop-Stale $p)) { $s = 'free' }  # if it cannot be stopped, move on to the next port
   if ($s -eq 'free') {
     $py = Find-Python
     if (-not $py) {

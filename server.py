@@ -21,6 +21,19 @@ if "--port" in sys.argv:
 IDLE_EXIT = 300
 TOKEN = secrets.token_urlsafe(24)
 APP_ID = hashlib.sha1(HERE.rstrip("\\/").lower().encode("utf-8")).hexdigest()[:12]
+
+
+def code_id():
+    """Fingerprint of the code this process runs; launch.ps1 computes the same from disk and replaces a stale helper."""
+    h = hashlib.sha1()
+    for n in ("server.py", "build.py"):
+        with open(os.path.join(HERE, n), "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:12]
+
+
+CODE_ID = code_id()
+RUN_ID = secrets.token_hex(6)  # not a secret: lets an open window notice that the helper was replaced
 ALLOWED_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 ALLOWED_ORIGINS = {f"http://{h}" for h in ALLOWED_HOSTS}
 STATIC = {"/": "index.html", "/index.html": "index.html"}
@@ -93,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self._guard(False):
                 return
             last_ping = time.time()
-            return self._json({"app": "skill-browser", "id": APP_ID})
+            return self._json({"app": "skill-browser", "id": APP_ID, "code": CODE_ID, "run": RUN_ID})
         if path.startswith("/api/"):
             if not self._guard(True):
                 return

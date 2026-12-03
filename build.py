@@ -283,11 +283,12 @@ def find_sample(name):
 
 
 def find_gallery(name):
-    """samples/<name>/*.png|jpg|gif, in file-name order. captions.json (optional): {"file.png": ["中文", "English"]}."""
+    """samples/<name>/*.png|jpg|gif, in file-name order. captions.json (optional):
+    {"file.png": ["中文名", "English name", "中文介绍", "English description"]} (the last two may be left out)."""
     gd = os.path.join(HERE, "samples", name)
     if not re.fullmatch(r"\w[\w\-]*", name, re.A) or not os.path.isdir(gd):
         s = find_sample(name)  # a single picture is a gallery of one
-        return [{"src": s, "zh": name, "en": name}] if s and s.endswith((".png", ".jpg")) else []
+        return [{"src": s, "zh": name, "en": name, "dzh": "", "den": ""}] if s and s.endswith((".png", ".jpg")) else []
     caps = _read_json(os.path.join(gd, "captions.json"), {})
     caps = caps if isinstance(caps, dict) else {}
     out = []
@@ -297,7 +298,8 @@ def find_gallery(name):
         c = caps.get(f)
         c = [str(x) for x in c] if isinstance(c, list) and c else [str(c)] if isinstance(c, str) else []
         label = re.sub(r"^\d+[-_]", "", os.path.splitext(f)[0]).replace("-", " ").replace("_", " ")
-        out.append({"src": f"samples/{name}/{f}", "zh": c[0] if c else label, "en": c[1] if len(c) > 1 else label})
+        out.append({"src": f"samples/{name}/{f}", "zh": c[0] if c else label, "en": c[1] if len(c) > 1 else label,
+                    "dzh": c[2] if len(c) > 2 else "", "den": c[3] if len(c) > 3 else ""})
     return out
 
 

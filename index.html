@@ -115,14 +115,17 @@ main{flex:1;display:flex;min-height:0}
 .gal .prev,#lb .prev{left:8px}.gal .next,#lb .next{right:8px}
 .gal .cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin:7px 2px}
 .gal .cap span{color:var(--muted);white-space:nowrap}
-.gal .thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.gal .desc{margin:0 2px 12px;padding-left:9px;border-left:3px solid #d9653b;font-size:13px;line-height:1.6}
+.gal .desc:empty{display:none}
+.gal .thumbs{margin-top:7px;display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
 .gal .thumbs button{flex:0 0 58px;height:44px;padding:0;border:2px solid transparent;border-radius:7px;overflow:hidden;background:var(--chip);cursor:pointer}
 .gal .thumbs button.on{border-color:var(--accent)}
 .gal .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 #lb{position:fixed;inset:0;z-index:200;display:none;background:rgba(8,9,12,.94)}
 #lb.show{display:block}
-#lb img{position:absolute;inset:16px 16px 52px;width:calc(100% - 32px);height:calc(100% - 68px);object-fit:contain}
-#lb .cap{position:absolute;left:0;right:0;bottom:16px;text-align:center;color:#fff;font-size:14px}
+#lb img{position:absolute;inset:16px 16px 110px;width:calc(100% - 32px);height:calc(100% - 126px);object-fit:contain}
+#lb .cap{position:absolute;left:16px;right:16px;bottom:0;height:100px;overflow:auto;text-align:center;color:#fff;font-size:14px}
+#lb .cap p{max-width:760px;margin:6px auto 0;font-size:13px;line-height:1.55;color:#d8d8d8}
 #lb .x{position:absolute;right:12px;top:12px;width:36px;height:36px;border:0;border-radius:8px;background:rgba(0,0,0,.6);color:#fff;font-size:20px;cursor:pointer}
 .sample.empty{aspect-ratio:auto;height:44px}
 .sample video,.sample img{width:100%;height:100%;object-fit:contain;background:#000}
@@ -661,12 +664,14 @@ function render(){
 const hasPics = it => !!(it && it.gallery && it.gallery.length);
 const picAt = {};   // last viewed picture per skill
 const picCap = p => lang === "zh" ? p.zh : p.en;
+const picDesc = p => (lang === "zh" ? p.dzh || p.den : p.den || p.dzh) || "";
 function galleryHtml(it){
   const g = it.gallery, i = Math.min(picAt[it.id] || 0, g.length - 1), p = g[i], many = g.length > 1;
   return `<div class="gal"><div class="stage"><button class="open" title="${T("picBig")}"><img src="${esc(p.src)}" alt="${esc(picCap(p))}"></button>
     ${many ? `<button class="nav prev" title="${T("picPrev")}" aria-label="${T("picPrev")}">‹</button><button class="nav next" title="${T("picNext")}" aria-label="${T("picNext")}">›</button>` : ""}</div>
+    ${many ? `<div class="thumbs">${g.map((x, k) => `<button data-k="${k}" class="${k === i ? "on" : ""}" title="${esc(picCap(x))}"><img src="${esc(x.src)}" alt="${esc(picCap(x))}" loading="lazy"></button>`).join("")}</div>` : ""}
     <div class="cap"><b>${esc(picCap(p))}</b><span>${i + 1} / ${g.length}</span></div>
-    ${many ? `<div class="thumbs">${g.map((x, k) => `<button data-k="${k}" class="${k === i ? "on" : ""}" title="${esc(picCap(x))}"><img src="${esc(x.src)}" alt="${esc(picCap(x))}" loading="lazy"></button>`).join("")}</div>` : ""}</div>`;
+    <p class="desc">${esc(picDesc(p))}</p></div>`;
 }
 function bindGallery(n){
   const root = $("#detail .gal"); if (!root) return;
@@ -683,6 +688,7 @@ function setPic(n, i){
   if (root && selected === n) {
     const im = root.querySelector(".stage img"); im.src = p.src; im.alt = picCap(p);
     root.querySelector(".cap b").textContent = picCap(p);
+    root.querySelector(".desc").textContent = picDesc(p);
     root.querySelector(".cap span").textContent = `${i + 1} / ${it.gallery.length}`;
     root.querySelectorAll(".thumbs button").forEach((b, k) => {
       b.classList.toggle("on", k === i);
@@ -695,7 +701,7 @@ function stepPic(n, d){ const c = byName[n].gallery.length; setPic(n, ((picAt[n]
 function hideBig(){ $("#lb").classList.remove("show"); $("#lb").innerHTML = ""; }
 function showBig(n){
   const g = byName[n].gallery, i = picAt[n] || 0, p = g[i], lb = $("#lb");
-  lb.innerHTML = `<img src="${esc(p.src)}" alt="${esc(picCap(p))}"><div class="cap">${esc(picCap(p))}　${i + 1} / ${g.length}</div><button class="x" title="${T("close")}" aria-label="${T("close")}">×</button>
+  lb.innerHTML = `<img src="${esc(p.src)}" alt="${esc(picCap(p))}"><div class="cap"><b>${esc(picCap(p))}</b>　${i + 1} / ${g.length}<p>${esc(picDesc(p))}</p></div><button class="x" title="${T("close")}" aria-label="${T("close")}">×</button>
     ${g.length > 1 ? `<button class="nav prev" aria-label="${T("picPrev")}">‹</button><button class="nav next" aria-label="${T("picNext")}">›</button>` : ""}`;
   lb.classList.add("show");
   lb.onclick = e => { const b = e.target.closest("button"); if (b && b.classList.contains("prev")) stepPic(n, -1); else if (b && b.classList.contains("next")) stepPic(n, 1); else hideBig(); };
@@ -888,10 +894,17 @@ document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
 });
 // 告诉本地小服务窗口还开着（关掉窗口后它会自己退出）
 // 连续两次连不上就提示：后台服务已停止，需要重新打开窗口
-let pingFails = 0;
-if (location.protocol !== "file:") setInterval(() => fetch("/api/ping")
-  .then(r => { if (!r.ok) throw 0; pingFails = 0; $("#down").classList.remove("show"); })
-  .catch(() => { if (++pingFails >= 2) $("#down").classList.add("show"); }), 20000);
+let pingFails = 0, runId = "";
+// 后台服务换成新的一份时（run 变了），旧页面的口令已失效，自动刷新
+const pingServer = () => fetch("/api/ping")
+  .then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(j => {
+    pingFails = 0; $("#down").classList.remove("show");
+    if (runId && j.run && j.run !== runId) location.reload();
+    runId = j.run || runId;
+  })
+  .catch(() => { if (++pingFails >= 2) $("#down").classList.add("show"); });
+if (location.protocol !== "file:") { pingServer(); setInterval(pingServer, 20000); }
 
 $("#q").addEventListener("input", render);
 document.addEventListener("keydown", e => {
